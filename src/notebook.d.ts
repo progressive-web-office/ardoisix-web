@@ -1,6 +1,9 @@
 export interface WorkspaceNote {noteId:string; path:string}
 export interface WorkspaceHost {
   list(): WorkspaceNote[]
+  documentKinds?: string[]
+  createDocument?(path:string,source:string): Promise<{kind:string;noteId?:string;path?:string;revision?:string}>
+  queryBase?(definition:string,options:{view?:string;path?:string}):Promise<unknown>
   listIndexable(): string[]
   read(id:string): ({kind:'opened'; source:string; revision:string} & WorkspaceNote) | {kind:'refused'}
   write(note:{noteId:string;baseRevision:string;source:string}): Promise<{kind:string;revision?:string}>

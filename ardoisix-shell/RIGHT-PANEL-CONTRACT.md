@@ -37,11 +37,15 @@ detached during mounting, so its independent pending requests cannot become
 visible after revocation. The panel and shell must be destroyed together rather
 than remounted in the same document.
 
-The native calendar component uses default daily-note conventions; optionally
-pass `dailySettings: () => ({folder,format,template,heading})`. It opens existing
-daily notes only. Creation, settings and the events calendar are not offered in
-this slice, even if the host supports writes. The host chooses the responsive
-placement of the supplied container and can hide the panel on narrow screens.
+The shared calendar uses the native month grid, dates, indicators and stylesheet
+(`ardoisix-calendar.css` together with the PWO embed styles). Its time zone is
+the local machine’s. A host exposing `documentKinds` including `md` and
+`createDocument(path,source)` can open and create daily notes. Creation must
+commit the complete note atomically or return an explicit refusal. Reopening
+an existing day preserves its contents. A host without that capability can
+navigate existing notes. Inject `dailySettings()` and `saveDaily(settings)`
+for the folder, name format, heading and template. The web settings are scoped
+to the open session. Calendar servers are disabled in this embedded view.
 On `dispose`, observers, listeners, timers, pending scoped reads and visible
 content are cleared; late graph and incoming reads cannot repopulate the panel.
 The host must also revoke its own vault/file access and destroy the child.

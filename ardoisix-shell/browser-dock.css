@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #notebook.ardoisix-docked {
-  --ardoisix-ribbon-width:0px;
-  grid-template-columns:0 min(var(--ardoisix-left-width),40%) auto minmax(0,1fr) auto min(var(--ardoisix-right-width),40%);
+  --ardoisix-ribbon-width:46px;
+  grid-template-columns:var(--ardoisix-ribbon-width) min(var(--ardoisix-left-width),40%) auto minmax(0,1fr) auto min(var(--ardoisix-right-width),40%);
 }
 .ardoisix-panel > .ardoisix-shared-right-panel {border:0;padding:.6rem;flex:1}
 .ardoisix-panel .library {height:100%}
@@ -26,3 +26,11 @@
   #notebook .ardoisix-dock-handle[data-side] {width:8px;margin:0;z-index:4}
 }
 .deskbar #save.ardoisix-icon-button {padding:4px}
+
+@media (max-width:800px) {
+  #notebook.ardoisix-docked:has(> .ardoisix-ribbon:not([hidden])) {grid-template-columns:44px minmax(0,1fr)}
+  #notebook.ardoisix-docked > .ardoisix-ribbon {grid-area:1/1/span 2}
+  #notebook.ardoisix-docked:has(> .ardoisix-ribbon:not([hidden])) > #mobile-areas {grid-area:1/2}
+  #notebook.ardoisix-docked:has(> .ardoisix-ribbon:not([hidden])) > :is(.desk,.ardoisix-dock[data-side]) {grid-area:2/2}
+  .ardoisix-ribbon-button {min-width:42px;min-height:44px}
+}

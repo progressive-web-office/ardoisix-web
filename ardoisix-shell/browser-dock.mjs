@@ -7,7 +7,7 @@ export function mountBrowserDock(panel) {
   const notebook = document.getElementById('notebook')
   const sources = [['library','Bibliothèque',notebook.querySelector('.library')], ...panel.dockPanels]
   for (const [, , node] of panel.dockPanels) node.classList.add('ardoisix-shared-right-panel')
-  const group = id => ({panels:[id],active:id,size:100})
+  const group = id => ({panels:[id],active:id,size:id==='calendar' ? 220 : 100})
   const side = (width,ids) => ({open:true,width,columns:[{size:100,groups:ids.map(group)}]})
   const layout = {left:side(270,['library']),right:side(290,panel.dockPanels.map(([id])=>id))}
   // On small screens the host's three navigation buttons choose a full-width side.
@@ -41,5 +41,5 @@ export function mountBrowserDock(panel) {
     if (event.key === 'Escape') {chooser.open=false;summary.focus()}
   }
   notebook.querySelector('.deskbar').append(chooser)
-  return {dispose(){chooser.remove();dock.dispose()}}
+  return {...dock,dispose(){chooser.remove();dock.dispose()}}
 }

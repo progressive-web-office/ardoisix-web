@@ -9,9 +9,9 @@ import {read,catalogue,openDatabase,legacyVaultId} from './vault-database.js'
 function clearModel(records) {
   return {
     records,
-    create(path) {
+    create(path,source='') {
       const noteId=crypto.randomUUID()
-      records.push({noteId,path,source:'',revision:crypto.randomUUID()})
+      records.push({noteId,path,source,revision:crypto.randomUUID()})
       return noteId
     },
     update(note,source,revision) { Object.assign(note,{source,revision}) },
@@ -126,12 +126,29 @@ export async function connect() {
       const base=await read(store().get(id))
       const working=await decode(base)
       const outcome=edit(working)
+      if (outcome.kind==='exists') snapshot=working
       if (!['created','saved'].includes(outcome.kind)) return outcome
       const data=await working.encode()
       if (encrypted && data.bytes.length>PORTABLE_LIMIT) throw new PortableError('file-too-large')
       if (!await commit(id,base.generation,data)) return {kind:'conflict'}
       snapshot=working
       return outcome
+    }
+    function createDocument(path,source) {
+      if (typeof path!=='string' || path.length>1024 || path!==path.normalize('NFC') ||
+          path.split('/').some(part=>!part.trim() || part==='.' || part==='..' || /[\\\p{Cc}]/u.test(part)) ||
+          !(encrypted ? /\.md$/ : /\.(md|base|canvas)$/).test(path) || typeof source!=='string' || source.length>PORTABLE_LIMIT)
+        return {kind:'invalid'}
+      return change(model=>{
+        const target=path.toLowerCase()
+        for (const note of model.records) {
+          const other=note.path.toLowerCase()
+          if (other===target) return {kind:'exists'}
+          if (other.startsWith(target+'/') || target.startsWith(other+'/')) return {kind:'invalid'}
+        }
+        const noteId=model.create(path,source)
+        return {kind:'created',noteId,path,revision:model.records.at(-1).revision}
+      })
     }
     return {
       descriptor,
@@ -157,14 +174,9 @@ export async function connect() {
       create(title) {
         const name=title.trim().normalize('NFC')
         if (!name || name.length>200 || /[/\\\p{Cc}]/u.test(name) || /^\.{1,2}$/.test(name)) return {kind:'invalid'}
-        const path=name+'.md'
-        return change(model=>{
-          if (model.records.some(n=>n.path===path)) return {kind:'exists'}
-          const noteId=model.create(path)
-          const {revision}=model.records.find(note=>note.noteId===noteId)
-          return {kind:'created',noteId,path,revision}
-        })
+        return createDocument(name+'.md','')
       },
+      createDocument,
       write({noteId,baseRevision,source}) {
         return change(model=>{
           const note=model.records.find(n=>n.noteId===noteId)

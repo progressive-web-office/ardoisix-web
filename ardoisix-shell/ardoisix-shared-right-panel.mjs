@@ -5,8 +5,8 @@ import {mountVaultPanels} from './ardoisix-vault-panels.js'
 import {createPanelScope} from './ardoisix-panel-scope.mjs'
 import {notebookSnapshot} from './discovery.js'
 
-/** First slice: scoped backlinks, native calendar in navigation-only mode, and outgoing links. */
-export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySettings,say=()=>{}}) {
+/** Only a writable notes host can create daily notes. Keep every panel scoped to this notebook. */
+export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySettings,saveDaily,say=()=>{}}) {
   if (!(container instanceof HTMLElement) || !shell?.host || typeof shell.notes !== 'function' || typeof shell.current !== 'function' || typeof shell.open !== 'function' || typeof isCurrent !== 'function') throw new TypeError('Invalid right-panel host')
   // The original shell owns this node and can still complete an old read. Detach it;
   // this panel performs its own generation-guarded read instead of moving that node.
@@ -42,8 +42,8 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
     if(!found.length){body.textContent='Aucun lien entrant.';return}
     for(const item of found){const button=document.createElement('button');button.type='button';button.className='ardoisix-shared-backlink';const title=document.createElement('strong'),context=document.createElement('span');title.textContent=item.path.replace(/\.md$/i,'');context.textContent=item.contexts[0] ?? '';button.append(title,context);button.addEventListener('click',()=>void scope.open(item.path));body.append(button)}
   }
-  const safeShell={host:shell.host,notes:()=>valid() ? shell.notes() : [],current,open:path=>scope.open(path),sync:()=>valid() ? shell.sync?.() : undefined}
-  const calendar=mountCalendar({shell:safeShell,say,settings:dailySettings,allowCreate:()=>false,navigationOnly:true})
+  const safeShell={host:shell.host,notes:()=>valid() ? shell.notes() : [],current,open:path=>valid() && shell.open(path),sync:()=>valid() ? shell.sync?.() : undefined}
+  const calendar=mountCalendar({shell:safeShell,say,settings:dailySettings,allowCreate:()=>valid() && shell.host.documentKinds?.includes('md')===true,save:saveDaily,navigationOnly:!shell.host.documentKinds?.includes('md')})
   if (calendar) {const section=document.createElement('section');section.setAttribute('aria-label','Calendrier');section.append(calendar.element);root.append(section)}
   root.append(incoming)
   if(typeof graph==='function') {
@@ -58,6 +58,7 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   const timer=setInterval(poll,300);poll()
   return {
     element:root,
+    today:()=>calendar?.today(),openEvents:()=>calendar?.openEvents(),
     dockPanels: [
       calendar && ['calendar','Calendrier',calendar.element.parentElement],
       ['backlinks','Liens entrants',incoming],

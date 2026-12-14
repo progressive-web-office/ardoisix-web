@@ -6,11 +6,13 @@
 // calendar of events of Progressive Web Office (events kept as notes of an `Events`
 // folder, .ics import and export) over the same notes. Accounts of calendar servers
 // are not offered: Ardoisix makes no network request on its own.
+import {openStartDocument, planStartDocument} from './ardoisix-start-documents.mjs'
 import {language, t} from './ardoisix-i18n.js'
-import {DEFAULT_DAILY, dailyPath, dailyText, dayKey, formatDate, formatHeading, monthGrid, notesByDay} from './ardoisix-daily-model.mjs'
+import {DEFAULT_DAILY, dailyPath, dayKey, formatDate, formatHeading, monthGrid, notesByDay} from './ardoisix-daily-model.mjs'
 import {createNotesProvider} from './ardoisix-notes-provider.mjs'
 import {caretBelowOnOpen} from './ardoisix-code.js'
 import modules from './modules.js'
+import {ribbonIcon} from './ardoisix-ribbon-icons.js'
 import {outlineIcon} from './ardoisix-outline-icons.mjs'
 
 // Paths and text of daily notes keep the language of the vault (French for now), so that a
@@ -52,11 +54,9 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
     busy = true
     try {
       const settings = readSettings()
-      const wanted = dailyPath(date, settings, LANG)
-      // The note of that day, wherever it is filed under the folder, before creating one.
-      const existing = notesByDay(shell.notes(), settings).get(dayKey(date)) ??
-        shell.notes().find(path => path.toLowerCase() === wanted.toLowerCase())
-      if (existing) return void await shell.open(existing)
+      const plan = planStartDocument('dailyNote', shell.notes(), {date, settings})
+      if (plan.kind === 'open') return void await shell.open(plan.path)
+      const wanted = plan.path
       if (!allowCreate()) return
       let template
       if (settings.template) {
@@ -64,7 +64,12 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
         if (destroyed) return
         if (template === undefined) say(`Modèle introuvable : ${settings.template}. Modèle intégré utilisé.`)
       }
-      await provider.write(wanted, new Blob([dailyText(date, settings, template, LANG)]))
+      if (typeof shell.host.createDocument==='function') {
+        await openStartDocument(shell,'dailyNote',{date,settings,template})
+        if (!destroyed) say(`Note du jour ouverte · ${wanted}`)
+        return
+      }
+      await provider.write(wanted, new Blob([template === undefined ? plan.source : planStartDocument('dailyNote', [], {date, settings, template}).source]))
       if (destroyed) return
       caretBelowOnOpen(wanted)
       await shell.open(wanted)
@@ -78,6 +83,7 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
   }
 
   function render() {
+    if (destroyed) return
     const settings = readSettings()
     const days = notesByDay(shell.notes(), settings)
     const current = shell.current?.()
@@ -116,17 +122,17 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
     grid.setAttribute('aria-label', title)
     const label = element('span', {className: 'daily-month', textContent: title})
     label.setAttribute('aria-live', 'polite')
-    const todayButton = button('Note du jour', () => { month = new Date(now.getFullYear(), now.getMonth(), 1); void openDay(new Date()) },
+    const todayButton = button('Note du jour', () => { month = new Date(new Date().getFullYear(), new Date().getMonth(), 1); void openDay(new Date()) },
       {text: 'Aujourd’hui', className: 'daily-today'})
     if (!days.has(today) && !allowCreate()) todayButton.disabled = true
+    const eventsButton = button('Calendrier des événements', () => void openEvents(), {className: 'icon ardoisix-calendar-events'})
+    eventsButton.replaceChildren(ribbonIcon('events'))
     root.replaceChildren(...[
       element('div', {className: 'daily-head'},
         button('Mois précédent', () => move(-1), {text: '‹', className: 'icon'}),
         label,
         button('Mois suivant', () => move(1), {text: '›', className: 'icon'}),
-        todayButton,
-        navigationOnly ? null : button('Calendrier des événements', () => void openEvents(), {text: '🗓', className: 'icon ardoisix-calendar-events'}),
-        navigationOnly ? null : gear),
+        element('div', {className: 'daily-actions'}, todayButton, navigationOnly ? null : eventsButton, navigationOnly ? null : gear)),
       settingsShown ? settingsForm(settings) : null,
       grid].filter(Boolean))
   }
@@ -173,6 +179,7 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
 
   // --- Calendar of events ---------------------------------------------------------------
   let eventsOpen = false
+  let disposeEvents
   async function openEvents() {
     if (destroyed || eventsOpen || !modules.calendar) return
     eventsOpen = true
@@ -184,6 +191,7 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
       const close = () => dialog.close()
       const view = new CalendarView({
         provider,
+        serverSync: false,
         open: path => { close(); void shell.open(path) },
         openDaily: date => { close(); void openDay(date) },
         noteNames: () => shell.notes().map(nameOf),
@@ -199,7 +207,14 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
       dialog.append(element('div', {className: 'ardoisix-events-head'},
         element('h2', {textContent: 'Calendrier'}),
         button('Fermer le calendrier', close, {text: '✕', className: 'icon'})), view.element)
-      dialog.addEventListener('close', () => { view.destroy(); dialog.remove(); eventsOpen = false; render() })
+      disposeEvents = () => {
+        view.destroy()
+        dialog.remove()
+        eventsOpen = false
+        disposeEvents = undefined
+        render()
+      }
+      dialog.addEventListener('close', () => disposeEvents?.(), {once: true})
       document.body.append(dialog)
       dialog.showModal()
       view.mounted()
@@ -225,6 +240,7 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
   return {element: root, render, openDay, today: () => openDay(new Date()), openEvents, destroy() {
     if (destroyed) return
     destroyed = true
+    disposeEvents?.()
     cancelAnimationFrame(pending)
     observers.forEach(observer => observer.disconnect())
     document.removeEventListener('ardoisix:settings', later)

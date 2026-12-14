@@ -25,7 +25,7 @@ export function createNotesProvider({host, changed = async () => {}, label = 'Ca
   return {
     id: 'ardoisix:notebook',
     label,
-    capabilities: {write: true, persistentAccess: true},
+    capabilities: {write: true, remove: typeof host.deleteNote === 'function', persistentAccess: true},
 
     /** Entries of a folder, folders first then by name. */
     async list(path) {
@@ -64,6 +64,12 @@ export function createNotesProvider({host, changed = async () => {}, label = 'Ca
       if (catalogue.has(target)) {
         note = await opened(target, catalogue)
       } else {
+        if (typeof host.createDocument==='function') {
+          const result=await host.createDocument(target,source)
+          if (result?.kind!=='created') throw refused(target,result?.kind)
+          await changed()
+          return
+        }
         const created = await host.createAt(target)
         if (created?.kind !== 'created' || typeof created.noteId !== 'string') throw refused(target, created?.kind)
         note = await host.read(created.noteId)
@@ -84,6 +90,7 @@ export function createNotesProvider({host, changed = async () => {}, label = 'Ca
     },
 
     async move(from, to) {
+      if (!this.capabilities.remove) throw refused(clean(from))
       const source = await this.read(from)
       if ((await notes()).has(clean(to))) throw refused(clean(to), 'exists')
       await this.write(to, source)

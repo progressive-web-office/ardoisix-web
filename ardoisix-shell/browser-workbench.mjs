@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {mountRibbon} from './ardoisix-shared-ribbon.js'
+import {openStartDocument} from './ardoisix-start-documents.mjs'
+import {DEVICE_DEFAULTS,VAULT_DEFAULTS} from './ardoisix-settings-core.mjs'
 import {mountStartPage} from './ardoisix-shared-start.js'
 import {createSettingsWindow} from './ardoisix-shared-settings.js'
 import {createAboutWindow} from './ardoisix-shared-about.js'
@@ -9,7 +12,7 @@ import {THEMES, themeCss} from './ardoisix-themes.mjs'
 const source = 'https://github.com/progressive-web-office/ardoisix-web'
 const pwo = 'https://github.com/progressive-web-office/progressive-web-office.github.io'
 
-export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
+export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,openPalette}) {
   const apple = /Mac|iPad|iPhone/.test(navigator.platform)
   const shortcutText = key => shortcutLabel(key === 'N' ? 'Alt+N' : key,apple)
   const click = selector => document.querySelector(selector)?.click()
@@ -23,8 +26,24 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   theme.textContent = THEMES.map(item=>themeCss(item)).join('\n')
   document.head.append(theme)
   document.body.dataset.ardoisixTheme = shell.settings().style
+  const supports=kind=>shell.host.documentKinds?.includes(kind)===true
+  let opening=false
+  async function createSpecial(action) {
+    if (opening) return
+    opening=true
+    try {
+      await openStartDocument(shell,action)
+    } catch {
+      const status=document.getElementById('status')
+      if (status) status.textContent='Création ou ouverture refusée. Le document précédent est conservé.'
+    } finally {opening=false}
+  }
   const commands = [
     {id:'newNote',label:'Nouvelle note',key:'n',run:()=>click('#new')},
+    ...(supports('md') ? [{id:'dailyNote',label:'Note du jour',run:()=>panel.today()},
+      {id:'calendarEvents',label:'Calendrier des événements',run:()=>panel.openEvents()}] : []),
+    ...(supports('base') ? [{id:'newBase',label:'Nouvelle base',run:()=>createSpecial('newBase')}] : []),
+    ...(supports('canvas') ? [{id:'newCanvas',label:'Nouveau canevas',run:()=>createSpecial('newCanvas')}] : []),
     {id:'goToFile',label:'Aller au fichier',key:'o',run:()=>click('#find')},
     {id:'findNote',label:'Rechercher une note',key:'k',run:()=>click('#find')},
     {id:'search',label:'Chercher dans le contenu',run:()=>click('#body-find')},
@@ -36,11 +55,30 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   function palette() {
     void openPalette(document.body,commands.filter(command=>command.id!=='commandPalette' && (command.id!=='saveNote' || !document.getElementById('save').disabled)),{label:'Palette de commandes',placeholder:'Rechercher une commande…'})
   }
-  const visible = new Set(['version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commands.filter(c=>c.key).map(c=>c.id)])
+  const run=id=>commands.find(command=>command.id===id)?.run()
+  const commonPrefs=new Set(['ribbon','ribbonLayout','ribbonHidden',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
+  const read=row=>commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
+  const visible = new Set(['version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
   const settings = createSettingsWindow({
     apple,shortcutText,context:{name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
-    includeRow:row=>visible.has(row.id),read:row=>shell.settings()[row.id],
+    includeRow:row=>visible.has(row.id),read,ribbonItems:()=>ribbon.items(),
+    listFolders:async()=>{
+      const folders=new Set()
+      for (const path of shell.notes()) {
+        const parts=path.split('/')
+        for (let depth=1;depth<parts.length;depth++) folders.add(parts.slice(0,depth).join('/'))
+      }
+      return [...folders].sort()
+    },
     write:async(row,value)=>{
+      if (commonPrefs.has(row.id)) {
+        preferences[row.id]=value
+        if (row.id.startsWith('ribbon')) {
+          ribbon.setVisible(read({id:'ribbon'}));ribbon.render()
+          document.body.classList.toggle('ardoisix-ribbon-hidden',!read({id:'ribbon'}))
+        } else document.dispatchEvent(new CustomEvent('ardoisix:settings'))
+        return true
+      }
       if (!editable.has(row.id)) return false
       return (await shell.configure({[row.id]:value})).ok
     },run:()=>{},
@@ -55,8 +93,12 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   })
   const start = mountStartPage({
     workspace:document.querySelector('.note-workspace'),apple,shortcutText,current:shell.current,openNote:shell.open,
-    recent:()=>[],click,openCommands:palette,hasCalendar:false,supports:id=>['newNote','find','searchContent','palette'].includes(id),run:()=>{},
+    recent:()=>[],click,openCommands:palette,hasCalendar:supports('md'),supports:id=>['newNote','find','searchContent','palette'].includes(id) || commands.some(command=>command.id===id),run,
   })
+  const available=new Set(['goto','search','newNote','palette','left','right','settings',...(supports('md') ? ['today','events'] : [])])
+  const ribbon=mountRibbon({notebook:document.getElementById('notebook'),kind:vault.protection,apple,dock,
+    arrangement:()=>({layout:read({id:'ribbonLayout'}),hidden:read({id:'ribbonHidden'})}),
+    supports:id=>available.has(id),openCommands:palette,openSettings:()=>settings.open(),run,click})
   const button = document.createElement('button')
   button.type='button'
   button.className='ardoisix-commands'
@@ -66,14 +108,14 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   iconizeDeskbar(document.querySelector('.deskbar'),'Palette de commandes')
   const lifetime = new AbortController()
   function handleShortcut(event) {
-    if (lifetime.signal.aborted || !event.cancelable || event.defaultPrevented || event.isComposing || event.getModifierState('AltGraph') || event.shiftKey ||
+    if (lifetime.signal.aborted || !event.cancelable || event.defaultPrevented || event.isComposing || event.getModifierState('AltGraph') || (event.shiftKey && event.code!=='KeyF') ||
         !(apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) ||
         document.querySelector('dialog[open], [role="menu"]:not([hidden])')) return false
     // Chromium can reserve Mod+N before dispatch. The displayed alternative is
     // Mod+Alt+N; Option on a Mac may report a dead key, so use its physical code.
     const newNote = event.altKey && event.code === 'KeyN'
     if (event.altKey && !newNote) return false
-    const action = commands.find(command=>command.key === (newNote ? 'n' : event.key.toLowerCase()))
+    const action = event.shiftKey ? commands.find(command=>command.id==='search') : commands.find(command=>command.key === (newNote ? 'n' : event.key.toLowerCase()))
     if (!action) return false
     event.preventDefault()
     event.stopPropagation()
@@ -82,6 +124,6 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   }
   document.addEventListener('keydown',handleShortcut,{capture:true,signal:lifetime.signal})
   return {settings,about,start,handleShortcut,dispose(){
-    lifetime.abort();button.remove();start.dispose();settings.dispose();about.dispose();theme.remove()
+    lifetime.abort();ribbon.dispose();button.remove();start.dispose();settings.dispose();about.dispose();theme.remove()
   }}
 }

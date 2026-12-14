@@ -15,7 +15,8 @@ self.onmessage = async ({data}) => {
     const length = engine.select_paths()
     if (!length) throw new Error()
     const result = new Uint8Array(engine.memory.buffer, engine.output_ptr(), length)
-    self.postMessage({paths:JSON.parse(new TextDecoder().decode(result))})
+    const value=JSON.parse(new TextDecoder().decode(result))
+    self.postMessage(data.full ? {view:value} : {paths:value})
   } catch {
     self.postMessage({failed:true})
   }

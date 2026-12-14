@@ -1,0 +1,83 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+/* A view takes the colours of the page it sits on (a note page may stay light in a dark
+   interface): every colour derives from the text colour of that page. */
+.ardoisix-base {
+  --base-line: color-mix(in srgb, currentColor 22%, transparent);
+  --base-muted: color-mix(in srgb, currentColor 72%, transparent);
+  border: 1px solid var(--base-line); border-radius: 9px; overflow: hidden; font-size: .9rem; background: transparent; color: inherit;
+}
+.ardoisix-base-bar { display: flex; align-items: center; gap: .6rem; padding: .4rem .6rem; border-bottom: 1px solid var(--base-line); }
+.ardoisix-base-views { display: flex; gap: .25rem; flex-wrap: wrap; }
+.ardoisix-base-views button, .ardoisix-base-edit { font: inherit; font-size: .82rem; padding: .2rem .55rem; border: 1px solid var(--base-line); border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.ardoisix-base-views button[aria-pressed=true] { background: color-mix(in srgb, currentColor 14%, transparent); font-weight: 600; }
+.ardoisix-base-count { color: var(--base-muted); font-size: .8rem; margin-inline-start: auto; }
+.ardoisix-base-problems { margin: 0; padding: .4rem .6rem .4rem 1.6rem; color: light-dark(#8a4b00, #f0b46a); font-size: .82rem; }
+.ardoisix-base-scroll { overflow-x: auto; }
+.ardoisix-icon { width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.15em; flex: none; }
+.ardoisix-base-bar { flex-wrap: wrap; }
+.ardoisix-base-tools { display: flex; align-items: center; gap: .2rem; flex-wrap: wrap; }
+.ardoisix-base-tools button { position: relative; display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: .85rem; min-width: 1.9rem; height: 1.8rem; padding: 0 .35rem; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.ardoisix-base-tools button:hover, .ardoisix-base-tools button[aria-expanded=true] { border-color: var(--base-line); background: color-mix(in srgb, currentColor 10%, transparent); }
+.ardoisix-base-badge { font-size: .68rem; font-weight: 700; margin-inline-start: .15rem; }
+.ardoisix-base-search { font: inherit; font-size: .82rem; width: 10rem; padding: .15rem .45rem; border: 1px solid var(--base-line); border-radius: 6px; background: transparent; color: inherit; }
+.ardoisix-base-panel { display: flex; flex-direction: column; gap: .4rem; padding: .5rem .6rem; border-bottom: 1px solid var(--base-line); background: color-mix(in srgb, currentColor 4%, transparent); font-size: .85rem; }
+.ardoisix-base-line { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.ardoisix-base-line :is(select, input, button) { font: inherit; padding: .15rem .45rem; border: 1px solid var(--base-line); border-radius: 6px; background: transparent; color: inherit; }
+.ardoisix-base-line select option { color: initial; }
+.ardoisix-base-line input[type=text] { flex: 1 1 10rem; min-width: 0; }
+.ardoisix-base-line input[hidden] { display: none; }
+.ardoisix-base-chosen { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.ardoisix-base-chosen:empty { display: none; }
+.ardoisix-base-chosen li { display: inline-flex; align-items: center; gap: .2rem; padding: .05rem .1rem .05rem .45rem; border: 1px solid var(--base-line); border-radius: 999px; font-family: ui-monospace, monospace; font-size: .78rem; }
+.ardoisix-base-remove { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; padding: 0 .3rem; }
+.ardoisix-base-properties { columns: 14rem auto; margin: 0; padding: 0; list-style: none; }
+.ardoisix-base-properties label { display: flex; gap: .3rem; align-items: center; cursor: pointer; }
+.ardoisix-base-notice { margin: 0; padding: .3rem .6rem; font-size: .82rem; color: var(--base-muted); }
+.ardoisix-base-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
+.ardoisix-base-sort:hover { text-decoration: underline; }
+.ardoisix-base-table { width: 100%; border-collapse: collapse; }
+.ardoisix-base .ardoisix-base-table td { min-width: 6rem; max-width: 32rem; overflow-wrap: anywhere; }
+/* A base file uses the whole width of its pane, its title aligned on the view. */
+:is(#view, #dock-view, #reader-view) .note-reading.ardoisix-base-file,
+:is(#view, #dock-view, #reader-view) .note-reading-column:has(> .ardoisix-base-file) > .note-file-title { max-width: none; }
+.ardoisix-base .ardoisix-base-table th, .ardoisix-base .ardoisix-base-table td { text-align: start; padding: .3rem .6rem; border: 0; border-bottom: 1px solid var(--base-line); vertical-align: top; background: transparent; color: inherit; }
+.ardoisix-base .ardoisix-base-table thead th { font-size: .78rem; color: var(--base-muted); font-weight: 600; background: color-mix(in srgb, currentColor 6%, transparent); }
+.ardoisix-base-table tfoot td { font-weight: 600; border-bottom: none; }
+.ardoisix-base .ardoisix-base-group th { background: color-mix(in srgb, currentColor 10%, transparent); font-size: .82rem; }
+.ardoisix-base-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .6rem; padding: .6rem; }
+.ardoisix-base-card { border: 1px solid var(--base-line); border-radius: 8px; padding: .5rem .6rem; }
+.ardoisix-base-card h4 { margin: 0 0 .3rem; font-size: .95rem; }
+.ardoisix-base-card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .1rem .5rem; font-size: .8rem; }
+.ardoisix-base-card dt { color: var(--base-muted); }
+.ardoisix-base-card dd { margin: 0; }
+.ardoisix-base-items { margin: 0; padding: .4rem .6rem .4rem 1.6rem; }
+.ardoisix-base-separator, .ardoisix-base-unresolved { color: var(--base-muted); }
+.ardoisix-base-error { color: light-dark(#a3261c, #ff8b7f); cursor: help; }
+.ardoisix-base a { color: color-mix(in srgb, var(--accent, currentColor) 55%, currentColor); }
+
+/* A canvas file, or a file shown by an extension, fills its pane: its title above, the
+   canvas or the view of the extension below, without a page around. */
+.note-pane:has(> .note-reading-column > :is(.ardoisix-canvas-file, .ardoisix-extension-file)) { overflow: hidden; }
+.note-reading-column:has(> :is(.ardoisix-canvas-file, .ardoisix-extension-file)) {
+  display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding-bottom: 0;
+}
+.note-reading:is(.ardoisix-canvas-file, .ardoisix-extension-file) {
+  flex: 1; min-height: 0; width: auto; max-width: none; margin: 0 0 12px; padding: 0;
+  display: flex; flex-direction: column; white-space: normal; font: inherit; color: inherit;
+  background: none; box-shadow: none; border: 1px solid var(--border, #ccc); border-radius: 6px; overflow: hidden;
+}
+.note-reading.ardoisix-canvas-file { position: relative; }
+:is(#view, #dock-view, #reader-view) .note-reading.ardoisix-canvas-file[data-expanded="true"] {
+  position: fixed; inset: 0; z-index: 10000; width: auto; height: auto; max-width: none;
+  margin: 0; border-radius: 0; background: var(--bg, #fff);
+}
+.ardoisix-canvas-expand { position: absolute; z-index: 2; top: .25rem; inset-inline-end: .25rem; min-width: 32px; min-height: 32px; }
+.ardoisix-canvas-file .canvas-toolbar { padding-inline-end: 3rem; }
+@media (pointer: coarse) { .ardoisix-canvas-expand { min-width: 44px; min-height: 44px; } }
+.ardoisix-canvas-file > .canvas-view { flex: 1; }
+.ardoisix-canvas-choose select { display: block; width: 100%; margin-block: 8px 12px; }
+.ardoisix-canvas-choose .actions { display: flex; justify-content: flex-end; gap: 8px; }
+.ardoisix-canvas-file .canvas-toolbar { font-size: .85rem; }
+.ardoisix-canvas-file .canvas-toolbar :is(button, select) { font-size: inherit; padding: 2px 8px; min-height: 0; }
+

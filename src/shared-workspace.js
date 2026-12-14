@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {openWorkspace} from './workspace.js'
+import {queryStoredBase} from './query-base.js'
 import {openBaseView} from './base-view.js'
 import {downloadVault} from './download-vault.js'
 
@@ -37,9 +38,14 @@ export async function openSharedWorkspace(work, vault, status, mount) {
   // the IndexedDB connection, or a method to open a different vault.
   const host={
     list() {requireCurrent();return vault.list()},
-    listIndexable() {requireCurrent();return vault.list().map(note=>note.noteId)},
+    listIndexable() {requireCurrent();return vault.list().filter(note=>/\.md$/i.test(note.path)).map(note=>note.noteId)},
     read(id) {requireCurrent();return vault.read(id)},
     create(title) {requireCurrent();return vault.create(title)},
+    ...(vault.createDocument ? {
+      documentKinds:vault.descriptor.kind==='clear' ? ['md','base','canvas'] : ['md'],
+      createDocument(path,source) {requireCurrent();return vault.createDocument(path,source)},
+      queryBase(definition,options) {requireCurrent();return queryStoredBase(vault,definition,options,listeners.signal)}
+    } : {}),
     write(update) {requireCurrent();return vault.write(update)}
   }
   function release() {
