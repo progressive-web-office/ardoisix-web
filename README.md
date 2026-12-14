@@ -76,3 +76,5 @@ graph, native attachments and plugin services are outside this first adapter.
 The web integration selects French within the child editor without changing the enclosing application's saved language preference.
 
 - **WEB-010 (Must).** An open browser vault provides a compact notebook with an actionable empty state, a navigable read-only calendar and the authorized links of the selected note. On a phone the user can switch between the editor, library and context.
+
+- **WEB-011 (Must).** When a trusted launcher lists browser vaults, the module shall expose only their local identifiers, display names and protection types. Selecting a vault by identifier shall open a clear vault or select the encrypted vault for password entry.

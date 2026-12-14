@@ -1,12 +1,12 @@
 {
   "name": "@progressive-web-office/ardoisix-web",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "repository": "https://github.com/progressive-web-office/ardoisix-web.git",
   "types": "./src/notebook.d.ts",
-  "exports": {".":"./src/notebook.js","./portable":{"types":"./src/portable.d.ts","default":"./src/portable-entry.js"}},
+  "exports": {".":"./src/notebook.js","./catalogue":{"types":"./src/catalogue.d.ts","default":"./src/catalogue.js"},"./portable":{"types":"./src/portable.d.ts","default":"./src/portable-entry.js"}},
   "scripts": {"dev":"vite","build":"vite build --base=./","build:portable":"vite build --config vite.portable.config.js","test":"playwright test"},
   "dependencies": {"hash-wasm":"4.12.0","kdbxweb":"2.1.1"},
   "devDependencies": {"@playwright/test":"1.63.0","vite":"8.3.1"}

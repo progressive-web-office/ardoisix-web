@@ -7,7 +7,7 @@ import {openWorkspace} from './workspace.js'
 import './picker.css'
 import './notebook.css'
 
-export async function mountNotebook(root,{home,mountWorkspace}={}) {
+export async function mountNotebook(root,{home,mountWorkspace,initialVaultId}={}) {
   root.classList.add('aw-notebook')
   root.innerHTML=`
     <header class="aw-top"><div class="aw-brand"><span class="aw-mark" aria-hidden="true">▤</span><h1>Ardoisix</h1><span class="aw-stage">Expérimental</span></div></header>
@@ -66,6 +66,8 @@ export async function mountNotebook(root,{home,mountWorkspace}={}) {
     const last=sessionStorage.getItem('ardoisix-web.selected')
     if (vaults.some(v=>v.id===last)) select.value=last
   } catch { /* The vault list also works without remembering a selection. */ }
+  const requested=vaults.find(v=>v.id===initialVaultId)
+  if (requested) select.value=requested.id
   const kind=()=>create?login.elements.protection.value:vaults.find(v=>v.id===select.value)?.kind
   function render() {
     const encrypted=kind()==='encrypted'
@@ -209,4 +211,7 @@ export async function mountNotebook(root,{home,mountWorkspace}={}) {
     } catch {status('Impossible d’ouvrir ou de créer le carnet. Vérifiez le nom du coffre, le mot de passe et le stockage du navigateur.')}
     finally {gate.inert=false}
   }
+  if (requested?.kind==='clear') login.requestSubmit()
+  else if (requested?.kind==='encrypted') password.focus()
+  else if (initialVaultId) status('Ce coffre est introuvable dans ce navigateur.')
 }
