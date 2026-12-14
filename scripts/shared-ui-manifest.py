@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""List the canonical native UI sources and hash every file of the web shell."""
+import argparse
+import hashlib
+from pathlib import Path
+
+shell = Path(__file__).resolve().parents[1] / "ardoisix-shell"
+# These adapters mount the shared views in the browser document.
+web_only = {"ardoisix-shared-shell.mjs", "ardoisix-shared-right-panel.mjs",
+            "ardoisix-shared-right-panel.css", "ardoisix-panel-scope.mjs"}
+common_sum = "SHARED-UI-SHA256SUMS"
+shell_sum = "SHELL-SHA256SUMS"
+files = sorted(p for p in shell.rglob("*")
+               if p.is_file() and p.relative_to(shell).as_posix() not in {common_sum, shell_sum})
+common = [p for p in files if p.parent == shell and p.name.startswith("ardoisix-")
+          and p.name not in web_only and p.suffix in {".js", ".mjs", ".css", ".svg"}]
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--check", action="store_true")
+args = parser.parse_args()
+for name, entries in [(common_sum, common), (shell_sum, files)]:
+    result = "".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(shell).as_posix()}\n"
+                     for p in entries)
+    if args.check:
+        if (shell / name).read_bytes() != result.encode():
+            raise SystemExit(f"Outdated manifest: {name}")
+    else:
+        (shell / name).write_bytes(result.encode())
