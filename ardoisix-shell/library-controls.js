@@ -50,6 +50,7 @@ export function mountLibraryControls(root,host) {
   const feedback=element('p','library-status')
   feedback.setAttribute('role','status')
   nav.setAttribute('role','tablist')
+  nav.setAttribute('aria-orientation','vertical')
   nav.setAttribute('aria-label','Bibliothèque')
   const items=[['explorer','Explorateur','explorer'],['search','Recherche','search'],['bookmarks','Signets','bookmark']]
   const views=new Map()
@@ -68,7 +69,7 @@ export function mountLibraryControls(root,host) {
     scroll.append(panel)
     tab.onkeydown=e=>{
       const i=items.findIndex(v=>v[0]===id)
-      const n=({Home:0,End:items.length-1,ArrowRight:(i+1)%items.length,ArrowLeft:(i+items.length-1)%items.length})[e.key]
+      const n=({Home:0,End:items.length-1,ArrowDown:(i+1)%items.length,ArrowUp:(i+items.length-1)%items.length,ArrowRight:(i+1)%items.length,ArrowLeft:(i+items.length-1)%items.length})[e.key]
       if (n===undefined) return
       e.preventDefault();show(items[n][0]);views.get(items[n][0]).tab.focus()
     }
@@ -85,7 +86,8 @@ export function mountLibraryControls(root,host) {
   const sort=button('Trier les notes',openSort,'sort')
   const reveal=button('Révéler automatiquement la note active',()=>void action(()=>host.reveal(!host.getSettings().autoReveal)),'reveal')
   const collapse=button('Replier tous les dossiers',()=>void action(()=>host.collapse()),'collapse')
-  tools.append(folder,sort,reveal,collapse)
+  if (host.newFolder) tools.append(folder)
+  tools.append(sort,reveal,collapse)
   if (head) {head.classList.add('library-tree-head');head.append(tools);explorer.append(head)}
   else explorer.append(tools)
   explorer.append(searchTools)
@@ -257,7 +259,7 @@ export function mountLibraryControls(root,host) {
   function about() {
     const m=dialog('À propos',info,'Fermer')
     if (!m) return
-    m.body.append(element('p','',(globalThis.ardoisixVault ? 'Ardoisix · interface issue de Progressive Web Office' : 'Progressive Web Office · Carnet de notes')),element('p','',(globalThis.ardoisixVault ? (globalThis.ardoisixVault.kind === 'folder' ? 'Dossier de notes Markdown non chiffré, modifié sur place. Version alpha expérimentale.' : 'Coffre chiffré sur ce disque. Version alpha expérimentale et non auditée.') : 'Cette démonstration conserve les coffres en mémoire pendant la session.')),
+    m.body.append(element('p','',(globalThis.ardoisixVault ? 'Ardoisix · interface issue de Progressive Web Office' : 'Progressive Web Office · Carnet de notes')),element('p','',(globalThis.ardoisixVault ? (globalThis.ardoisixVault.kind === 'web' ? 'Carnet expérimental conservé dans ce navigateur.' : globalThis.ardoisixVault.kind === 'folder' ? 'Dossier de notes Markdown non chiffré, modifié sur place. Version alpha expérimentale.' : 'Coffre chiffré sur ce disque. Version alpha expérimentale et non auditée.') : 'Cette démonstration conserve les coffres en mémoire pendant la session.')),
       element('p','','Licence du prototype : AGPL-3.0-or-later.'))
   }
   show('explorer')

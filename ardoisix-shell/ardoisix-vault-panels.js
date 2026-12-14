@@ -1,0 +1,254 @@
+// SPDX-FileCopyrightText: 2026 Sébastien Celles
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Side panels over the whole vault: the outgoing links of the open note, the tags and
+// the properties of the notes with the number of notes using each. The Rust side reads
+// the notes (also in an encrypted vault); these panels only show what it found, as text.
+import {filterNames, notesWithTag, outgoingLinks, sortItems, tagTree} from './ardoisix-vault-panels-model.mjs'
+import {namesFile} from './ardoisix-graph-model.mjs'
+
+const element = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props)
+  node.append(...children.filter(child => child !== null && child !== undefined))
+  return node
+}
+const number = count => Number(count ?? 0).toLocaleString('fr-FR')
+const plural = (count, one, many) => `${number(count)} ${count === 1 ? one : many}`
+const nameOf = path => path.split('/').pop().replace(/\.md$/i, '')
+/** Most rows drawn at once; the next ones come with « Afficher plus ». */
+const PAGE = 200
+const ORDERS = [['count', 'par nombre'], ['name', 'par nom (A → Z)'], ['name-desc', 'par nom (Z → A)']]
+const KINDS = {
+  text: ['T', 'Texte'], number: ['#', 'Nombre'], checkbox: ['☑', 'Case à cocher'], date: ['◷', 'Date'],
+  datetime: ['◷', 'Date et heure'], list: ['≡', 'Liste'], object: ['{}', 'Objet'],
+}
+
+/** A note row: its name, its folder as a hint, opening it on a click. */
+function noteButton(path, open) {
+  const folder = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
+  const button = element('button', {type: 'button', className: 'ardoisix-vault-note', title: path},
+    element('span', {className: 'ardoisix-vault-name', textContent: nameOf(path)}),
+    folder ? element('span', {className: 'ardoisix-vault-folder', textContent: folder}) : null)
+  button.dataset.path = path
+  button.onclick = () => open(path)
+  return element('li', {}, button)
+}
+
+/** Rows of a list, PAGE at a time. */
+function paged(items, draw) {
+  const list = element('ul', {className: 'ardoisix-vault-list'})
+  let shown = 0
+  const more = element('button', {type: 'button', className: 'ardoisix-vault-more'})
+  const next = () => {
+    const end = Math.min(items.length, shown + PAGE)
+    for (; shown < end; shown++) list.insertBefore(draw(items[shown]), moreRow)
+    moreRow.hidden = shown >= items.length
+    more.textContent = `Afficher plus (${number(items.length - shown)})`
+  }
+  const moreRow = element('li', {}, more)
+  list.append(moreRow)
+  more.onclick = next
+  next()
+  return list
+}
+
+/** Search box and sort button over a list of named items. */
+function toolbar(label, onchange) {
+  const search = element('input', {type: 'search', className: 'ardoisix-vault-search', placeholder: 'Filtrer…', autocomplete: 'off'})
+  search.setAttribute('aria-label', label)
+  let order = 0
+  const sort = element('button', {type: 'button', className: 'ardoisix-vault-sort', textContent: '⇅'})
+  const describe = () => {
+    sort.title = `Trier ${ORDERS[order][1]}`
+    sort.setAttribute('aria-label', `Trier ${ORDERS[order][1]}`)
+  }
+  describe()
+  sort.onclick = () => { order = (order + 1) % ORDERS.length; describe(); onchange() }
+  let typing = 0
+  search.oninput = () => { clearTimeout(typing); typing = setTimeout(onchange, 120) }
+  return {
+    element: element('div', {className: 'ardoisix-vault-bar'}, search, sort),
+    query: () => search.value,
+    order: () => ORDERS[order][0],
+  }
+}
+
+/** A row that shows more below it when its button is pressed. */
+function expander(label, count, fill, {prefix = null, title = ''} = {}) {
+  const button = element('button', {type: 'button', className: 'ardoisix-vault-item', title},
+    prefix, element('span', {className: 'ardoisix-vault-name', textContent: label}),
+    element('span', {className: 'ardoisix-vault-count', textContent: number(count)}))
+  button.setAttribute('aria-expanded', 'false')
+  const row = element('li', {}, button)
+  let below = null
+  button.onclick = async () => {
+    if (below) {
+      below.remove()
+      below = null
+      button.setAttribute('aria-expanded', 'false')
+      return
+    }
+    button.setAttribute('aria-expanded', 'true')
+    below = element('div', {className: 'ardoisix-vault-below', textContent: 'Lecture…'})
+    row.append(below)
+    const content = await fill()
+    if (below) below.replaceChildren(content)
+  }
+  return row
+}
+
+function panel(label) {
+  const status = element('p', {className: 'ardoisix-vault-status'})
+  status.setAttribute('role', 'status')
+  const body = element('div', {className: 'ardoisix-vault-body'})
+  const root = element('section', {className: 'ardoisix-vault-panel'}, status, body)
+  root.setAttribute('aria-label', label)
+  return {root, status, body}
+}
+
+/**
+ * Mount the panels. `summary` and `graph` are shared loads (`get()`, `invalidate()`) of the
+ * summary and the graph of the vault, `values(name)` reads the values of a property,
+ * `open(path)` opens a note and `current()` gives the path of the note shown.
+ */
+export function mountVaultPanels({summary, graph, values, open, current}) {
+  let stopped = false
+  // --- Outgoing links of the open note ------------------------------------------------
+  const out = panel('Liens sortants')
+  let outgoingFor
+  async function drawOutgoing() {
+    const path = current()
+    outgoingFor = path
+    if (!path) {
+      out.status.textContent = 'Ouvrez une note pour voir les notes qu’elle cite.'
+      out.body.replaceChildren()
+      return
+    }
+    const links = outgoingLinks(await graph.get(), path)
+    if (stopped || path !== outgoingFor) return
+    if (!links) { out.status.textContent = 'Liens sortants indisponibles.'; out.body.replaceChildren(); return }
+    const total = links.found.length + links.files.length + links.missing.length
+    out.status.textContent = total ? plural(total, 'lien sortant', 'liens sortants') : 'Aucun lien sortant.'
+    const sections = []
+    if (links.found.length) sections.push(element('h3', {textContent: 'Liens'}), paged(links.found, item => noteButton(item.path, open)))
+    if (links.files.length) {
+      sections.push(element('h3', {textContent: 'Fichiers'}), paged(links.files, item => element('li', {},
+        element('span', {className: 'ardoisix-vault-file', textContent: item.path, title: 'Fichier du coffre inséré ou lié par la note'}))))
+    }
+    if (links.missing.length) {
+      sections.push(element('h3', {textContent: 'Non trouvés'}), paged(links.missing, item => element('li', {},
+        element('span', {className: 'ardoisix-vault-missing', textContent: item.path,
+          title: namesFile(item.path) ? 'Fichier absent du coffre' : 'Note absente : cliquez sur le lien dans la note pour la créer'}))))
+    }
+    out.body.replaceChildren(...sections)
+  }
+
+  // --- Tags ---------------------------------------------------------------------------
+  const tags = panel('Mots-clés')
+  const tagBar = toolbar('Filtrer les mots-clés', () => void drawTags())
+  tags.root.prepend(tagBar.element)
+  const tagNotes = tag => async () => {
+    const paths = notesWithTag(await graph.get(), tag)
+    return paths.length ? paged(paths, path => noteButton(path, open)) : element('p', {textContent: 'Aucune note.'})
+  }
+  function tagRow(node) {
+    const row = expander(`#${node.name}`, node.total, tagNotes(node.tag), {title: `Notes avec #${node.tag}`})
+    if (node.children?.length) {
+      const twisty = element('button', {type: 'button', className: 'ardoisix-vault-twisty', textContent: '▸'})
+      twisty.setAttribute('aria-label', `Afficher les mots-clés sous #${node.tag}`)
+      twisty.setAttribute('aria-expanded', 'false')
+      let children = null
+      twisty.onclick = () => {
+        if (children) { children.remove(); children = null } else {
+          children = paged(sortItems(node.children, tagBar.order()), tagRow)
+          children.classList.add('ardoisix-vault-nested')
+          row.append(children)
+        }
+        twisty.textContent = children ? '▾' : '▸'
+        twisty.setAttribute('aria-expanded', String(Boolean(children)))
+      }
+      row.prepend(twisty)
+      row.classList.add('ardoisix-vault-parent')
+    }
+    return row
+  }
+  async function drawTags() {
+    const data = await summary.get()
+    if (!data) { tags.status.textContent = 'Mots-clés indisponibles.'; tags.body.replaceChildren(); return }
+    const query = tagBar.query().trim()
+    // A search lists every matching tag by its whole name; otherwise nested tags fold.
+    const items = query
+      ? sortItems(filterNames(data.tags.map(tag => ({...tag, total: tag.count})), query), tagBar.order())
+      : sortItems(tagTree(data.tags), tagBar.order())
+    tags.status.textContent = data.tags.length
+      ? `${plural(data.tags.length, 'mot-clé', 'mots-clés')} dans ${plural(data.notes, 'note', 'notes')}`
+      : 'Aucun mot-clé dans les notes.'
+    tags.body.replaceChildren(paged(items, item => query
+      ? expander(`#${item.name}`, item.count, tagNotes(item.name), {title: `Notes avec #${item.name}`})
+      : tagRow(item)))
+  }
+
+  // --- Properties ---------------------------------------------------------------------
+  const props = panel('Toutes les propriétés')
+  const propBar = toolbar('Filtrer les propriétés', () => void drawProperties())
+  props.root.prepend(propBar.element)
+  const valueRows = name => async () => {
+    const found = await values(name)
+    if (!found.length) return element('p', {textContent: 'Aucune valeur.'})
+    return paged(found, value => expander(value.value, value.count,
+      async () => paged(value.notes, path => noteButton(path, open)), {title: `${name} : ${value.value}`}))
+  }
+  async function drawProperties() {
+    const data = await summary.get()
+    if (!data) { props.status.textContent = 'Propriétés indisponibles.'; props.body.replaceChildren(); return }
+    const items = sortItems(filterNames(data.properties, propBar.query()), propBar.order())
+    props.status.textContent = data.properties.length
+      ? `${plural(data.properties.length, 'propriété', 'propriétés')} dans ${plural(data.notes, 'note', 'notes')}`
+      : 'Aucune propriété dans les notes.'
+    props.body.replaceChildren(paged(items, property => {
+      const [glyph, kind] = KINDS[property.kind] ?? KINDS.text
+      // The kind is in the title of the row; the glyph is decoration.
+      const mark = element('span', {className: 'ardoisix-vault-kind', textContent: glyph})
+      mark.setAttribute('aria-hidden', 'true')
+      return expander(property.name, property.count, valueRows(property.name), {prefix: mark, title: `${property.name} (${kind.toLowerCase()})`})
+    }))
+  }
+
+  // --- Following the vault and the open note -------------------------------------------
+  const views = [[out.root, drawOutgoing], [tags.root, drawTags], [props.root, drawProperties]]
+  const stale = new Set(views.map(([root]) => root))
+  const visible = root => root.isConnected && root.offsetParent !== null
+  let watch = 0
+  function poll() {
+    for (const [root, draw] of views) {
+      if (!visible(root)) continue
+      if (stale.has(root) || (root === out.root && current() !== outgoingFor)) {
+        stale.delete(root)
+        void draw()
+      }
+    }
+  }
+  let changed = 0
+  const onChange = () => {
+    clearTimeout(changed)
+    changed = setTimeout(() => { for (const [root] of views) stale.add(root); poll() }, 800)
+  }
+  document.addEventListener('ardoisix:notes-changed', onChange)
+  return {
+    outgoing: out.root,
+    tags: tags.root,
+    properties: props.root,
+    start() {
+      stopped = false
+      if (!watch) watch = setInterval(poll, 700)
+      poll()
+    },
+    stop() {
+      stopped = true
+      clearInterval(watch)
+      clearTimeout(changed)
+      watch = 0
+      document.removeEventListener('ardoisix:notes-changed', onChange)
+    },
+  }
+}

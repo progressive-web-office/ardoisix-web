@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#notebook {
+  grid-template-columns:clamp(236px,21vw,322px) minmax(0,1fr) clamp(210px,19vw,288px);
+  grid-template-rows:minmax(0,1fr);
+}
+#mobile-areas {display:none}
+.library.library-controlled {grid-template-columns:46px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+.library-nav {grid-area:1/1/3/2;flex-direction:column;align-items:center;justify-content:flex-start;flex-wrap:nowrap;padding:.35rem 0;border:0;border-inline-end:1px solid var(--border)}
+.library-scroll {grid-area:1/2;padding:1.15rem .65rem}
+.library-footer {grid-area:2/2;flex-wrap:nowrap;padding:.15rem}
+.library-controlled .library-nav button {min-width:40px}
+.library-scroll h1 {font-size:1.13rem;letter-spacing:-.02em;overflow-wrap:anywhere}
+.library-scroll .scope {margin-bottom:1.3rem}
+#library-panel-explorer .library-search-tools {display:none}
+body:not([data-style="coast"]) {--border:light-dark(#c7cfd5,#414950);--bg:light-dark(#fafbfc,#202428);--surface:light-dark(#f2f4f6,#292e33)}
+body:not([data-style="coast"]) .library-nav [aria-selected=true] {box-shadow:inset 2px 0 var(--slate-mark)}
+.deskbar {gap:.24rem;padding:.3rem .6rem;font-size:.81rem}
+.deskbar #path {font-weight:550}
+#note-modes {gap:0}
+#note-modes button {border-radius:0}
+#note-modes button+button {border-inline-start:0}
+#note-modes button:first-child {border-radius:.35rem 0 0 .35rem}
+#note-modes button:last-child {border-radius:0 .35rem .35rem 0}
+.note-workspace {position:relative}
+#empty-note {position:absolute;inset:0;z-index:1;display:grid;align-content:center;justify-items:center;gap:14px;background:var(--bg);color:var(--text);text-align:center}
+#empty-note[hidden] {display:none}
+.empty-page {width:48px;height:60px;border:2px solid var(--muted);border-inline-start:7px solid var(--accent);border-radius:3px 7px 7px 3px;position:relative;transform:rotate(-5deg);margin-bottom:5px}
+.empty-page::before,.empty-page::after {content:"";position:absolute;left:8px;top:15px;height:2px;width:21px;background:var(--muted)}
+.empty-page::after {top:22px;width:14px}
+#empty-note h2 {margin:0;font-size:clamp(1.35rem,2vw,2rem);font-weight:630;letter-spacing:-.035em}
+#empty-action {min-height:44px;background:var(--accent);color:var(--accent-contrast);border:none;border-radius:6px;padding:.55rem 1rem;font:inherit;cursor:pointer}
+.ardoisix-shared-right-panel {gap:0;padding:0;font-size:.85rem}
+.ardoisix-shared-right-panel > section {padding:.95rem .85rem;border-bottom:1px solid var(--border)}
+.ardoisix-shared-right-panel h2,.ardoisix-shared-right-panel h3 {margin:0 0 .6rem;font-size:.89rem}
+.ardoisix-shared-right-panel .daily-grid {text-align:center;align-items:center}
+.ardoisix-shared-right-panel .daily-head {margin-bottom:.55rem}
+.ardoisix-shared-right-panel .daily-month {font-size:1rem;font-weight:650;text-transform:capitalize}
+.ardoisix-shared-right-panel .daily-weekday {color:var(--muted);font-size:.72rem}
+.ardoisix-shared-right-panel .daily-day {min-height:28px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--text);font-variant-numeric:tabular-nums}
+.ardoisix-shared-right-panel .daily-day:disabled {opacity:.68}
+.ardoisix-shared-right-panel .daily-day.today {color:var(--accent-contrast);background:var(--accent);opacity:1;outline:none}
+.ardoisix-shared-backlink {margin-block:.3rem;gap:.2rem}
+.ardoisix-shared-backlink span {color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ardoisix-shared-right-panel .ardoisix-vault-body {overflow-wrap:anywhere}
+@media(min-width:801px) and (max-width:1180px) {
+  #notebook {grid-template-columns:220px minmax(0,1fr) 205px}
+  .deskbar {flex-wrap:wrap}
+}
+@media(max-width:800px) {
+  #notebook {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #mobile-areas {display:flex;grid-area:1/1;background:var(--library);border-bottom:1px solid var(--border)}
+  #mobile-areas button {flex:1;min-height:44px;border:0;background:transparent;color:var(--muted);font:inherit}
+  #mobile-areas button[aria-pressed=true] {color:var(--text);box-shadow:inset 0 -2px var(--accent)}
+  #notebook > :is(.library,.desk,.ardoisix-shared-right-panel) {grid-area:2/1}
+  #notebook:not([data-mobile-area=library])>.library,#notebook:not([data-mobile-area=editor])>.desk,#notebook:not([data-mobile-area=context])>.ardoisix-shared-right-panel {display:none}
+  .ardoisix-shared-right-panel .daily-day {min-height:44px}
+  .deskbar {flex-wrap:wrap}
+}
+@media(max-width:500px) {
+  /* Appearance is also available in the library settings. */
+  .deskbar .theme-control {display:none}
+  .deskbar #path {flex:1}
+  .deskbar #save {order:-1}
+}

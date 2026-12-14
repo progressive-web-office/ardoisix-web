@@ -89,7 +89,19 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   const treeReader = {capabilities:{write:false,persistentAccess:false},label:'Carnet',list:path=>treeStore.list(path),read:path=>treeStore.read(path)}
   const nameOf = path => path.split('/').at(-1).replace(/\.md$/i,'')
   const labels = {saved:globalThis.ardoisixVault?'Enregistré dans le coffre':'Enregistré en mémoire',clean:globalThis.ardoisixVault?'Enregistré dans le coffre':'Enregistré en mémoire',failed:'Échec de la sauvegarde · brouillon conservé',refused:'Écriture refusée · brouillon conservé',conflict:'Version en conflit · brouillon conservé',busy:'Sauvegarde en cours', 'draft-unavailable':'Terminez la saisie avant d’enregistrer'}
+  function showArea(area) {
+    $('notebook').dataset.mobileArea=area
+    for (const button of $('mobile-areas').children) button.setAttribute('aria-pressed',String(button.dataset.area===area))
+  }
+  for (const button of $('mobile-areas').children) button.onclick=()=>showArea(button.dataset.area)
+  showArea('editor')
+  $('empty-action').onclick=()=>$(index.size ? 'find' : 'new').click()
   function refresh() {
+    $('empty-note').hidden=Boolean(session)
+    if (!session) {
+      $('empty-heading').textContent=index.size ? 'Aucune note ouverte' : 'Ce coffre est vide'
+      $('empty-action').textContent=index.size ? 'Ouvrir une note' : 'Créer la première note'
+    }
     const state=session?.state()
     $('save').disabled=!state?.dirty || state.pending
     $('back').disabled=position<=0; $('next').disabled=position>=history.length-1
@@ -108,6 +120,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     const dirty=entry.session.state().dirty
     say(result.kind==='saved' && dirty ? 'Autres modifications à enregistrer' : (labels[result.kind] ?? result.kind))
     if (result.kind==='saved') {
+      globalThis.ardoisixVault?.panelChanged?.()
       if (current) void discovery.showBacklinks(current)
       updateWikiLinks()
       void plugins.refresh()
@@ -153,6 +166,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   }
   function emptyEditor() {
     current=pane=session=undefined
+    globalThis.ardoisixVault?.panelChanged?.()
     activeGroup='main'
     $('path').textContent='Aucune note ouverte'
     $('backlinks').replaceChildren()
@@ -163,8 +177,10 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     void library?.refresh()
   }
   async function showEntry(entry,at) {
+    showArea('editor')
     activeGroup=entry.group
     current=entry.path;session=entry.session;pane=entry.pane;mode=entry.mode
+    globalThis.ardoisixVault?.panelChanged?.()
     dock.place(entry)
     pane.setMode(mode)
     for (const button of $('note-modes').children) button.setAttribute('aria-pressed',String(button.dataset.mode===mode))
@@ -196,7 +212,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
         releaseEntry(entry);entry=newEntry(path,opened,originalGroup);entry.pinned=pinned;entries.set(id,entry)
       }
       if (!entry) {entry=newEntry(path,opened,group);entries.set(id,entry)}
-      if (session===entry.session && dock.visible(entry.group)===path) {pane.focus();return true}
+      if (session===entry.session && dock.visible(entry.group)===path) {showArea('editor');pane.focus();return true}
       if (!keepDraft) entry.mode=mode
       await showEntry(entry,at)
       return true
@@ -404,6 +420,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   }
   async function registerNote(result) {
     index.set(result.path,result.noteId)
+    globalThis.ardoisixVault?.panelChanged?.()
     await treeStore.write(result.path,new Blob([]))
     await explorer.refresh()
     void library?.refresh()
@@ -676,8 +693,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     getTheme:()=>vaults.getSettings().theme,getSettings:vaults.getSettings,configure,
     sort:sort=>configure({sort}),reveal:autoReveal=>configure({autoReveal}),
     collapse:()=>explorer.collapseAll(),newNote:()=>$('new').click(),
-    async newFolder(name) {
-      if (!host.createFolder) return {ok:false,message:'Création de dossier indisponible.'}
+    newFolder:host.createFolder ? async name=>{
       const path=selectedFolder ? selectedFolder+'/'+name : name
       const result=await host.createFolder(path)
       if (result.kind!=='created') return {ok:false,message:result.kind==='exists'?'Ce dossier existe déjà.':'Création du dossier refusée.'}
@@ -685,7 +701,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
       await explorer.reveal(result.path)
       say('Dossier créé · '+result.path)
       return {ok:true}
-    },
+    } : undefined,
   })
   positionPlugins()
   await explorer.refresh()
