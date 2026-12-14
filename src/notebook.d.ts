@@ -9,6 +9,7 @@ export interface WorkspaceHost {
 export interface WorkspacePane {
   prepareLeave(): Promise<{ok:boolean;message?:string}>
   dispose(): void
+  handleShortcut?(event: KeyboardEvent): boolean
   openNote?(path:string): Promise<unknown>
 }
 export type MountWorkspace=(container:HTMLElement,options:{host:WorkspaceHost;name:string;protection:'clear'|'encrypted'})=>Promise<WorkspacePane>

@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import {mountStartPage} from './ardoisix-shared-start.js'
+import {createSettingsWindow} from './ardoisix-shared-settings.js'
+import {createAboutWindow} from './ardoisix-shared-about.js'
+import {iconizeDeskbar} from './ardoisix-icons.js'
+import {THEMES, themeCss} from './ardoisix-themes.mjs'
+
+const source = 'https://github.com/progressive-web-office/ardoisix-web'
+const pwo = 'https://github.com/progressive-web-office/progressive-web-office.github.io'
+
+export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
+  const apple = /Mac|iPad|iPhone/.test(navigator.platform)
+  const click = selector => document.querySelector(selector)?.click()
+  const editable = new Set(['theme','style','sort','autoReveal','showWikiBrackets'])
+  const runtimeLabel = 'Application web · navigateur'
+  const storageLabel = vault.protection === 'encrypted' ? 'KDBX chiffré dans ce navigateur' : 'Coffre non chiffré dans ce navigateur'
+  const meta = document.documentElement.dataset
+  const provenance = {ardoisixCommit:meta.moduleCommit,pwoDistributionCommit:build.commit,assembled:build.date}
+  const details = {about:{version:meta.moduleVersion,os:navigator.platform},build,provenance,runtimeLabel,vaultLabel:storageLabel}
+  const theme = document.createElement('style')
+  theme.textContent = THEMES.map(item=>themeCss(item)).join('\n')
+  document.head.append(theme)
+  document.body.dataset.ardoisixTheme = shell.settings().style
+  const commands = [
+    {id:'newNote',label:'Nouvelle note',key:'n',run:()=>click('#new')},
+    {id:'goToFile',label:'Aller au fichier',key:'o',run:()=>click('#find')},
+    {id:'findNote',label:'Rechercher une note',key:'k',run:()=>click('#find')},
+    {id:'search',label:'Chercher dans le contenu',run:()=>click('#body-find')},
+    {id:'saveNote',label:'Enregistrer la note',key:'s',run:()=>click('#save')},
+    {id:'openSettings',label:'Paramètres',key:',',run:()=>settings.open()},
+    {id:'about',label:'À propos d’Ardoisix',run:()=>about.open()},
+    {id:'commandPalette',label:'Palette de commandes',key:'p',run:()=>palette()},
+  ]
+  function palette() {
+    void openPalette(document.body,commands.filter(command=>command.id!=='commandPalette' && (command.id!=='saveNote' || !document.getElementById('save').disabled)),{label:'Palette de commandes',placeholder:'Rechercher une commande…'})
+  }
+  const visible = new Set(['version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commands.filter(c=>c.key).map(c=>c.id)])
+  const settings = createSettingsWindow({
+    apple, context:{name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
+    includeRow:row=>visible.has(row.id),read:row=>shell.settings()[row.id],
+    write:async(row,value)=>{
+      if (!editable.has(row.id)) return false
+      return (await shell.configure({[row.id]:value})).ok
+    },run:()=>{},
+  })
+  const about = createAboutWindow({
+    details, links:{source,pwo,author:['Sébastien Celles','https://github.com/s-celles'],specification:source+'#readme',license:source+'/blob/main/LICENSE',changelog:source+'/commits/main/',issues:source+'/issues/new',pwoCommit:sha=>pwo+'/commit/'+sha},
+    iconSrc:meta.iconSrc,appLabel:'Ardoisix Web · expérimental',
+    description:'Le carnet Ardoisix dans Progressive Web Office.',
+    privacyText:'Les notes de ce coffre sont enregistrées dans ce navigateur.',
+    componentsText:'Cette édition utilise le carnet partagé d’Ardoisix et l’éditeur de Progressive Web Office.',
+    openExternal:vault.openExternal,
+  })
+  const start = mountStartPage({
+    workspace:document.querySelector('.note-workspace'),apple,current:shell.current,openNote:shell.open,
+    recent:()=>[],click,openCommands:palette,hasCalendar:false,supports:id=>['newNote','find','searchContent','palette'].includes(id),run:()=>{},
+  })
+  const button = document.createElement('button')
+  button.type='button'
+  button.className='ardoisix-commands'
+  button.title='Palette de commandes'
+  button.onclick=palette
+  document.querySelector('.deskbar').insertBefore(button,document.getElementById('save'))
+  iconizeDeskbar(document.querySelector('.deskbar'),'Palette de commandes')
+  const lifetime = new AbortController()
+  function handleShortcut(event) {
+    if (lifetime.signal.aborted || !event.cancelable || event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !(apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) ||
+        document.querySelector('dialog[open], [role="menu"]:not([hidden])')) return false
+    const action = commands.find(command=>command.key===event.key.toLowerCase())
+    if (!action) return false
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) action.run()
+    return true
+  }
+  document.addEventListener('keydown',handleShortcut,{capture:true,signal:lifetime.signal})
+  return {settings,about,start,handleShortcut,dispose(){
+    lifetime.abort();button.remove();start.dispose();settings.dispose();about.dispose();theme.remove()
+  }}
+}

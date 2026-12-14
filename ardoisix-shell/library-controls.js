@@ -32,12 +32,6 @@ function button(label,fn,glyph) {
   return b
 }
 function field(name,input) {const l=element('label','library-field',name);l.append(input);return l}
-function selectField(name,options,value) {
-  const s=element('select')
-  for (const [v,text] of options) s.append(new Option(text,v))
-  s.value=value
-  return {input:s,label:field(name,s)}
-}
 const sortOptions=[['asc','Nom croissant'],['desc','Nom décroissant']]
 
 /** Mount into the existing .library and keep the original PWO tree and search controls. */
@@ -99,7 +93,7 @@ export function mountLibraryControls(root,host) {
   search.append(element('h2','','Recherche'))
   const vault=button('Changer de coffre',showVaults,'vault'),vaultLabel=element('span')
   vault.append(vaultLabel)
-  const info=button('À propos',about,'about'),settings=button('Paramètres de l’application',()=>globalThis.ardoisixVault?.openSettings ? globalThis.ardoisixVault.openSettings() : preferences(),'settings')
+  const info=button('À propos',()=>globalThis.ardoisixVault.openAbout(),'about'),settings=button('Paramètres de l’application',()=>globalThis.ardoisixVault.openSettings(),'settings')
   for (const b of [vault,info,settings]) b.setAttribute('aria-haspopup','dialog')
   foot.append(vault,info,settings)
   root.classList.add('library-controlled')
@@ -238,29 +232,6 @@ export function mountLibraryControls(root,host) {
       m.body.append(b)
     }
     m.body.querySelector('[aria-pressed=true]')?.focus()
-  }
-  function preferences() {
-    const m=dialog('Paramètres de l’application',settings)
-    if (!m) return
-    const cfg=host.getSettings()
-    const theme=selectField('Apparence',[['system','Système'],['light','Clair'],['dark','Sombre']],host.getTheme())
-    const style=selectField('Style graphique',[['slate','Ardoise'],['coast','Littoral']],cfg.style ?? 'slate')
-    const order=selectField('Ordre des notes',sortOptions,cfg.sort)
-    const auto=element('input');auto.type='checkbox';auto.checked=cfg.autoReveal
-    const box=element('label','library-checkbox');box.append(auto,'Révéler automatiquement la note active')
-    const brackets=element('input');brackets.type='checkbox';brackets.checked=cfg.showWikiBrackets===true
-    const bracketsLabel=element('label','library-checkbox');bracketsLabel.append(brackets,'Afficher les doubles crochets des wikiliens')
-    const form=element('div','library-settings-form'),submit=button('Appliquer',()=>
-      void action(()=>host.configure({theme:theme.input.value,style:style.input.value,sort:order.input.value,autoReveal:auto.checked,showWikiBrackets:brackets.checked}),m))
-    form.append(style.label,theme.label,order.label,box,bracketsLabel,submit)
-    m.body.append(form)
-    theme.input.focus()
-  }
-  function about() {
-    const m=dialog('À propos',info,'Fermer')
-    if (!m) return
-    m.body.append(element('p','',(globalThis.ardoisixVault ? 'Ardoisix · interface issue de Progressive Web Office' : 'Progressive Web Office · Carnet de notes')),element('p','',(globalThis.ardoisixVault ? (globalThis.ardoisixVault.kind === 'web' ? 'Carnet expérimental conservé dans ce navigateur.' : globalThis.ardoisixVault.kind === 'folder' ? 'Dossier de notes Markdown non chiffré, modifié sur place. Version alpha expérimentale.' : 'Coffre chiffré sur ce disque. Version alpha expérimentale et non auditée.') : 'Cette démonstration conserve les coffres en mémoire pendant la session.')),
-      element('p','','Licence du prototype : AGPL-3.0-or-later.'))
   }
   show('explorer')
   return {refresh,destroy() {

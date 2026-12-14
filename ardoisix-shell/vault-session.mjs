@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {THEMES} from './ardoisix-themes.mjs'
 const createDemoNotebook = () => { throw new Error('No demo notebook') }
 
 const defaults=()=>({sort:'asc',autoReveal:true})
@@ -43,7 +44,7 @@ export function createVaultSession(initialHost=createDemoNotebook()) {
       if (!patch || typeof patch!=='object' || Array.isArray(patch)) return {ok:false}
       for (const [key,value] of Object.entries(patch)) {
         if (key==='theme' && ['system','light','dark'].includes(value)) continue
-        if (key==='style' && ['slate','coast'].includes(value)) continue
+        if (key==='style' && THEMES.some(theme=>theme.id===value)) continue
         if (key==='sort' && ['asc','desc'].includes(value)) continue
         if (['autoReveal','showWikiBrackets'].includes(key) && typeof value==='boolean') continue
         return {ok:false}

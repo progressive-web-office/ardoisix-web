@@ -95,13 +95,8 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   }
   for (const button of $('mobile-areas').children) button.onclick=()=>showArea(button.dataset.area)
   showArea('editor')
-  $('empty-action').onclick=()=>$(index.size ? 'find' : 'new').click()
   function refresh() {
-    $('empty-note').hidden=Boolean(session)
-    if (!session) {
-      $('empty-heading').textContent=index.size ? 'Aucune note ouverte' : 'Ce coffre est vide'
-      $('empty-action').textContent=index.size ? 'Ouvrir une note' : 'Créer la première note'
-    }
+    globalThis.ardoisixVault?.refreshStart?.()
     const state=session?.state()
     $('save').disabled=!state?.dirty || state.pending
     $('back').disabled=position<=0; $('next').disabled=position>=history.length-1
@@ -255,6 +250,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   function displaySettings() {
     const settings=vaults.getSettings()
     document.body.dataset.style=settings.style
+    document.body.dataset.ardoisixTheme=settings.style
     theme.value=settings.theme
     if (settings.theme==='system') delete document.documentElement.dataset.theme
     else document.documentElement.dataset.theme=settings.theme
@@ -273,7 +269,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     return result
   }
   theme.onchange=()=>void configure({theme:theme.value})
-  if (globalThis.ardoisixVault) globalThis.ardoisixShell=Object.freeze({configure,host,
+  if (globalThis.ardoisixVault) globalThis.ardoisixShell=Object.freeze({configure,settings:vaults.getSettings,host,
     notes:()=>[...index.keys()],current:()=>current,open:path=>openNote(path),
     canUpdate:()=>!navigating&&!closingTabs&&!fileBusy&&!composing&&!submit.disabled&&![...entries.values()].some(e=>e.session.state().dirty||e.session.state().pending),
     inspect:path=>inspectFile(path),run:(...args)=>runFile(...args),idOf:path=>index.get(path),
@@ -346,7 +342,6 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   displaySettings()
   function findNote(){void palette.openPalette(document.body,[...index.keys()].map(id=>({label:nameOf(id),keywords:id,where:'Notes',path:id.split('/'),run:()=>void openNote(id)})),{label:'Rechercher une note',placeholder:'Titre ou dossier…',flat:globalThis.ardoisixVault?10:20,limit:globalThis.ardoisixVault?10:undefined})}
   $('find').onclick=findNote
-  document.addEventListener('keydown',e=>{if(!document.querySelector('dialog[open]')&&(e.ctrlKey||e.metaKey)&&['k','s'].includes(e.key.toLowerCase())){e.preventDefault();e.stopPropagation();if(e.key.toLowerCase()==='s') void save();else findNote()}},capture)
   // Pasted and dropped files are outside this demo's in-memory notebook.
   document.addEventListener('click',event=>{
     if (event.target instanceof HTMLInputElement && event.target.type==='file') event.preventDefault()
@@ -508,7 +503,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
       if (!current) {
         const fallback=history[position] ?? index.keys().next().value
         if (fallback) await openNote(fallback,history[position]===fallback?position:undefined)
-        else say('Le carnet est vide.')
+        else say('')
       }
       updateWikiLinks()
       void plugins.refresh()
@@ -720,7 +715,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   } else if (paths.length) {
     for (const path of paths.filter(path=>path.includes('/')).slice(0,4)) await explorer.reveal(path)
     await openNote(paths[0])
-  } else {emptyEditor();say('Le carnet est vide.')}
+  } else {emptyEditor();say('')}
   return {
     async prepareLeave() {
       if (navigating || closingTabs || fileBusy || composing || submit.disabled) return {ok:false,message:'Terminez l’opération en cours.'}

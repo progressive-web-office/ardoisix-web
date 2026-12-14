@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+#notebook.ardoisix-docked {
+  --ardoisix-ribbon-width:0px;
+  grid-template-columns:0 min(var(--ardoisix-left-width),40%) auto minmax(0,1fr) auto min(var(--ardoisix-right-width),40%);
+}
+.ardoisix-panel > .ardoisix-shared-right-panel {border:0;padding:.6rem;flex:1}
+.ardoisix-panel .library {height:100%}
+.browser-panel-picker {position:relative;font-size:.85rem}
+.browser-panel-picker summary {padding:.4rem;cursor:pointer}
+.browser-panel-picker[open] {z-index:5}
+.browser-panel-picker[open] button {display:block;width:100%;text-align:start;font:inherit;white-space:nowrap}
+.browser-panel-picker[open] {background:var(--surface);padding:.4rem;border:1px solid var(--border);border-radius:.4rem}
+@media (max-width:800px) {
+  #notebook.ardoisix-docked {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  #notebook.ardoisix-docked > :is(.desk,.ardoisix-dock[data-side]) {grid-area:2/1}
+  #notebook.ardoisix-docked:not([data-mobile-area=library]) > [data-side=left],
+  #notebook.ardoisix-docked:not([data-mobile-area=context]) > [data-side=right],
+  #notebook.ardoisix-docked > .ardoisix-dock-handle,
+  .ardoisix-docked .deskbar .ardoisix-dock-toggle {display:none}
+  .ardoisix-dock-tab,.ardoisix-dock-more,.ardoisix-dock-menu button {min-width:44px;min-height:44px}
+  .ardoisix-dock-menu {inset:auto .4rem .4rem !important;max-height:70vh;overflow:auto}
+}
+.deskbar .ardoisix-icon-button {display:inline-flex;justify-content:center;align-items:center;width:34px;height:32px;padding:4px}
+.deskbar .ardoisix-icon {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:801px) {
+  #notebook .ardoisix-dock-handle[data-side] {width:8px;margin:0;z-index:4}
+}
+.deskbar #save.ardoisix-icon-button {padding:4px}

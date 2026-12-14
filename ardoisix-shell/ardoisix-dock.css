@@ -1,0 +1,136 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Dockable side panels ------------------------------------------------------------ */
+#notebook.ardoisix-docked {
+  --ardoisix-ribbon-width: 44px;
+  grid-template-columns: var(--ardoisix-ribbon-width) var(--ardoisix-left-width, 270px) auto minmax(0, 1fr) auto var(--ardoisix-right-width, 290px);
+}
+body.ardoisix-ribbon-hidden #notebook.ardoisix-docked { --ardoisix-ribbon-width: 0px; }
+/* Fixed columns: a hidden side must not let the notes slide into its column. */
+#notebook.ardoisix-docked > .ardoisix-ribbon { grid-area: 1 / 1; }
+#notebook.ardoisix-docked > .ardoisix-dock[data-side=left] { grid-area: 1 / 2; }
+#notebook.ardoisix-docked > .ardoisix-dock-handle[data-side=left] { grid-area: 1 / 3; }
+/* One column as wide as the space left: an automatic one grows with its widest content,
+   such as the status of an extension, and pushes the note bar under the right panel. */
+#notebook.ardoisix-docked > .desk { grid-area: 1 / 4; grid-template-columns: minmax(0, 1fr); }
+#notebook.ardoisix-docked > .ardoisix-dock-handle[data-side=right] { grid-area: 1 / 5; }
+#notebook.ardoisix-docked > .ardoisix-dock[data-side=right] { grid-area: 1 / 6; }
+
+.ardoisix-dock {
+  display: flex; flex-direction: row; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--library); color: var(--text);
+}
+.ardoisix-dock[hidden], .ardoisix-dock-handle[hidden] { display: none; }
+.ardoisix-dock[data-side=left] { border-inline-end: 1px solid var(--border); }
+.ardoisix-dock[data-side=right] { border-inline-start: 1px solid var(--border); }
+/* Columns of a side, side by side; each stacks its groups. */
+.ardoisix-dock-column { flex: 100 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.ardoisix-column-handle { flex: none; width: 5px; margin: 0 -2px; cursor: col-resize; position: relative; z-index: 2; touch-action: none; border-inline-start: 1px solid var(--border); }
+.ardoisix-column-handle:hover, .ardoisix-column-handle:focus-visible { background: color-mix(in srgb, var(--accent, #92A8B9) 55%, transparent); outline: none; }
+.ardoisix-dock-group {
+  flex: 100 1 0; min-height: 3rem; display: flex; flex-direction: column; overflow: hidden; position: relative;
+}
+.ardoisix-dock-head {
+  display: flex; align-items: center; gap: 2px; padding: 5px 6px; border-bottom: 1px solid var(--border); flex: none;
+}
+.ardoisix-dock-tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ardoisix-dock-tab, .ardoisix-dock-more {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 30px; height: 28px; padding: 0; border: 0; border-radius: 7px;
+  background: transparent; color: var(--muted); cursor: grab; font: inherit;
+}
+.ardoisix-dock-tab svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ardoisix-dock-tab:hover, .ardoisix-dock-more:hover { color: var(--text); background: color-mix(in srgb, var(--accent, #92A8B9) 16%, transparent); }
+.ardoisix-dock-tab[aria-selected=true] { color: var(--text); background: color-mix(in srgb, var(--accent, #92A8B9) 30%, transparent); }
+.ardoisix-dock-tab:focus-visible, .ardoisix-dock-more:focus-visible { outline: 2px solid var(--accent, #92A8B9); outline-offset: -2px; }
+.ardoisix-dock-more { cursor: pointer; font-size: 1rem; }
+.ardoisix-group-handle { flex: none; height: 5px; margin: -2px 0; cursor: row-resize; position: relative; z-index: 2; touch-action: none; border-top: 1px solid var(--border); }
+.ardoisix-group-handle:hover, .ardoisix-group-handle:focus-visible { background: color-mix(in srgb, var(--accent, #92A8B9) 55%, transparent); outline: none; }
+/* Where a dragged panel will go: a new group above or below, a new column on the left
+   or right, or into this group. */
+.ardoisix-dock-group:is([data-drop=before], [data-drop=after], [data-drop=into], [data-drop=left], [data-drop=right])::after {
+  content: ''; position: absolute; left: 4px; right: 4px; pointer-events: none; border-radius: 8px;
+  background: color-mix(in srgb, var(--accent, #92A8B9) 28%, transparent); border: 2px dashed var(--accent, #92A8B9);
+}
+.ardoisix-dock-group[data-drop=before]::after { top: 4px; height: 30%; }
+.ardoisix-dock-group[data-drop=after]::after { bottom: 4px; height: 30%; }
+.ardoisix-dock-group[data-drop=into]::after { top: 40px; bottom: 4px; }
+.ardoisix-dock-group[data-drop=left]::after { top: 40px; bottom: 4px; right: auto; width: 30%; }
+.ardoisix-dock-group[data-drop=right]::after { top: 40px; bottom: 4px; left: auto; width: 30%; }
+.ardoisix-outline-list { list-style: none; margin: 0; padding: .4rem .3rem; }
+.ardoisix-outline-list button {
+  display: block; width: 100%; text-align: start; font: inherit; font-size: .86rem; color: var(--text);
+  padding: .3rem .5rem; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ardoisix-outline-list button:hover, .ardoisix-outline-list button:focus-visible { background: color-mix(in srgb, var(--accent, #92A8B9) 20%, transparent); outline: none; }
+.ardoisix-outline .ardoisix-panel-empty[hidden] { display: none; }
+.ardoisix-dock-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ardoisix-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.ardoisix-panel.ardoisix-panel-hidden { display: none !important; }
+/* Stacked tabs: a vertical strip per panel, the open panel unfolded after its strip. */
+.ardoisix-dock-group.stacked .ardoisix-dock-tabs { display: none; }
+.ardoisix-dock-group.stacked .ardoisix-dock-head { justify-content: flex-end; }
+.ardoisix-dock-group.stacked > .ardoisix-dock-body { flex-direction: row; overflow: auto hidden; scroll-behavior: smooth; }
+/* The open panel keeps a readable width; the strips scroll sideways when the side is narrow. */
+.ardoisix-dock-group.stacked .ardoisix-panel { flex: 1 0 auto; width: 0; min-width: min(240px, calc(100% - 30px)); }
+.ardoisix-dock-strip {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: .5rem; width: 30px; min-height: 0; overflow: hidden;
+  padding: .45rem 0; border: 0; border-inline-end: 1px solid var(--border); background: transparent; color: var(--muted, var(--text));
+  font: inherit; cursor: pointer;
+}
+.ardoisix-dock-strip:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ardoisix-dock-strip[aria-expanded=true] { color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ardoisix-dock-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ardoisix-dock-strip svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ardoisix-dock-strip-label { writing-mode: vertical-rl; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; pointer-events: none; }
+/* The library keeps its own navigation; inside a dock it fills the panel. */
+.ardoisix-panel > .library { flex: 1; min-height: 0; border: 0; }
+.ardoisix-panel > #incoming { padding: .6rem .8rem; margin: 0; border: 0; }
+.ardoisix-panel > #incoming > h2 { display: none; }
+.ardoisix-panel-empty { color: var(--muted); font-size: .85rem; margin: .8rem; order: 1; }
+.ardoisix-panel:has(> #incoming:not([hidden])) .ardoisix-panel-empty { display: none; }
+.ardoisix-dock-handle {
+  width: 5px; cursor: col-resize; background: transparent; touch-action: none; position: relative; z-index: 2;
+}
+.ardoisix-dock-handle:hover, .ardoisix-dock-handle:focus-visible { background: color-mix(in srgb, var(--accent, #92A8B9) 55%, transparent); outline: none; }
+.ardoisix-dock-handle[data-side=left] { margin-inline-start: -3px; margin-inline-end: -2px; }
+.ardoisix-dock-handle[data-side=right] { margin-inline-start: -2px; margin-inline-end: -3px; }
+.ardoisix-dock-toggle {
+  font: inherit; font-size: 1.05rem; line-height: 1; padding: .2rem .4rem; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.ardoisix-dock-toggle[aria-pressed=true] { color: var(--text); }
+.ardoisix-dock-toggle:disabled { opacity: .35; cursor: default; }
+.ardoisix-docked .desk { position: relative; }
+/* The theme is chosen in the settings window; the note bar keeps room for its commands. */
+.ardoisix-docked .deskbar { flex-wrap: wrap; row-gap: 4px; }
+.ardoisix-docked .deskbar .theme-control { display: none; }
+.ardoisix-docked .deskbar > .ardoisix-dock-toggle[data-side=right] { margin-inline-start: auto; }
+.ardoisix-drop-zone {
+  display: none; position: absolute; top: 0; bottom: 0; width: 22%; z-index: 20; align-items: center; justify-content: center;
+  border: 2px dashed var(--accent, #92A8B9); border-radius: 10px; margin: 8px; color: var(--text); font-size: .85rem;
+  background: color-mix(in srgb, var(--accent, #92A8B9) 14%, transparent);
+}
+.ardoisix-drop-zone[data-side=left] { left: 0; }
+.ardoisix-drop-zone[data-side=right] { right: 0; }
+.ardoisix-dragging-panel .ardoisix-drop-zone { display: flex; }
+.ardoisix-dragging-panel, .ardoisix-dragging-panel * { cursor: grabbing !important; user-select: none; }
+/* The icon of the dragged panel follows the pointer. */
+.ardoisix-dock-ghost {
+  position: fixed; left: 0; top: 0; z-index: 2000; pointer-events: none; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 8px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--accent, #92A8B9); box-shadow: 0 6px 18px rgb(0 0 0 / .25);
+}
+.ardoisix-dock-ghost svg { width: 18px; height: 18px; }
+.ardoisix-dock-tabs.ardoisix-drop-target { outline: 2px solid var(--accent, #92A8B9); outline-offset: -2px; }
+.ardoisix-drop-zone.ardoisix-drop-target { background: color-mix(in srgb, var(--accent, #92A8B9) 30%, transparent); }
+.ardoisix-dock-menu {
+  position: fixed; z-index: 1000; display: grid; min-width: 12rem; padding: .3rem;
+  background: var(--surface, Canvas); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / .18);
+}
+.ardoisix-dock-menu button { font: inherit; text-align: start; padding: .4rem .6rem; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.ardoisix-dock-menu button:hover, .ardoisix-dock-menu button:focus-visible { background: color-mix(in srgb, var(--accent, #92A8B9) 22%, transparent); outline: none; }
+
