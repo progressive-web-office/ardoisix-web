@@ -51,7 +51,7 @@ export async function connect() {
           table.put([...all,descriptor],'catalogue')
         }
         const current=await read(table.get(id))
-        if (current?.generation!==expected) {
+        if ((!descriptor && !current) || current?.generation!==expected) {
           if (descriptor) tx.abort()
           return
         }
@@ -74,6 +74,38 @@ export async function connect() {
     const all=await catalogue(table)
     table.put(all.map(v=>v.id===descriptor.id ? {...v,credentialId:uuid} : v),'catalogue')
     await done
+  }
+
+  // Pin the identity and generation that the user is about to confirm. A save
+  // from another tab invalidates the prompt, including for a still-locked KDBX.
+  async function prepareVaultRemoval(id) {
+    const table=store()
+    const [all,row]=await Promise.all([catalogue(table),read(table.get(id))])
+    const selected=all.find(vault=>vault.id===id)
+    if (!selected || !row) return null
+    const generation=row.generation
+    return {
+      name:selected.name,
+      async confirm(name) {
+        if (typeof name!=='string' || name.normalize('NFC')!==selected.name) return false
+        const tx=db.transaction('notebook','readwrite')
+        const records=tx.objectStore('notebook')
+        const complete=new Promise((resolve,reject)=>{
+          tx.oncomplete=resolve
+          tx.onabort=()=>reject(tx.error ?? new Error('Vault removal aborted'))
+        })
+        async function remove() {
+          const [current,record]=await Promise.all([catalogue(records),read(records.get(id))])
+          if (!record || record.generation!==generation ||
+              !current.some(vault=>vault.id===id && vault.name===selected.name)) return false
+          records.delete(id)
+          records.put(current.filter(vault=>vault.id!==id),'catalogue')
+          return true
+        }
+        const [removed]=await Promise.all([remove(),complete])
+        return removed
+      }
+    }
   }
 
   async function session(descriptor, password, create, imported) {
@@ -159,11 +191,14 @@ export async function connect() {
   }
   return {
     listVaults:()=>catalogue(store()),
+    prepareVaultRemoval,
     async createVault(name,kind,password,credentialId=crypto.randomUUID()) {
       name=name.trim().normalize('NFC')
       if (!name || name.length>100 || /\p{Cc}/u.test(name) || !['encrypted','clear'].includes(kind)) throw new Error('Invalid vault')
       if (kind==='encrypted' && (!password || password.length<10)) throw new Error('Password required')
-      const first=kind==='encrypted' && !(await catalogue(store())).length
+      // Reserve the legacy key only for a pristine store. Never recycle it
+      // after deletion: an older tab may still hold that vault's session.
+      const first=kind==='encrypted' && !(await read(store().count()))
       const id=first ? original.id : crypto.randomUUID()
       return session(kind==='encrypted' ? {id,name,kind,credentialId} : {id,name,kind},password,true)
     },

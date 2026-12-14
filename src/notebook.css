@@ -99,3 +99,10 @@ body {margin:0}
 @media (max-width:44rem) {
  .aw-shared .aw-vault-actions button {min-height:44px}
 }
+
+.aw-gate .aw-remove {margin-block-start:1rem}
+.aw-remove-dialog {color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:.5rem;padding:1.25rem;width:min(28rem,calc(100vw - 2rem));overflow-wrap:anywhere}
+.aw-remove-dialog::backdrop {background:rgb(0 0 0 / .5)}
+.aw-remove-dialog h2 {margin-top:0}
+.aw-remove-dialog form>div {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+.aw-remove-dialog button[type=submit]:enabled {background:light-dark(#97302c,#882b29);border-color:transparent;color:white}
