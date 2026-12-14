@@ -6,6 +6,8 @@ The French-language browser edition creates unencrypted vaults by default. Choos
 
 Password managers can save one login per encrypted vault as **Vault name (UUID)**. Choose that login when reopening the vault. The UUID comes from the root of the KDBX file and survives export and import. A local alias changes the name shown before the UUID. Older browser vaults learn their UUID on the next successful unlock. The manager controls its own save prompts.
 
+To delete a local vault, choose it under **Mes coffres**, select **Supprimer ce coffre**, retype its exact name and confirm. A locked encrypted vault can be removed without unlocking it. Exported files and credentials saved by a password manager remain under the user’s control.
+
 Vaults are local to the browser profile. Clearing site data removes them. Use replaceable notes while evaluating this edition. New encrypted vaults can be transferred as KDBX files. Clear vault export and synchronisation are outside the current scope.
 
 ## Exchange an encrypted notebook
@@ -44,6 +46,7 @@ Import `mountNotebook` from the package and await `mountNotebook(mainElement, {h
 - **WEB-007 (Must).** An encrypted vault shall use its local name followed by its KDBX root UUID in parentheses as the password-manager username. Autofilling a saved credential shall open the matching vault only after password validation. The UUID shall survive a transfer.
 
 - **WEB-008 (Must).** When a host supplies the shared desktop workspace, the notebook shall open it against the unlocked vault, route revision-checked edits and creation to that vault, and preserve drafts if leaving fails. A workspace loading failure shall leave the simple Markdown workspace available.
+- **WEB-009 (Must).** From the vault chooser, deleting a clear or locked encrypted vault shall require its exact name and explicit confirmation. Cancellation and concurrent changes shall preserve the vault. Successful deletion shall remove only the selected local record and its catalogue entry.
 
 Run `npx playwright install chromium` then `npm test`. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
 

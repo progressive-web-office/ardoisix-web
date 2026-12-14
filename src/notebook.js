@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {vaultUsername,offerVaultCredential} from './vault-credentials.js'
+import {askVaultRemoval} from './vault-removal.js'
 import {connect} from './storage.js'
 import {openSharedWorkspace} from './shared-workspace.js'
 import {openWorkspace} from './workspace.js'
@@ -27,6 +28,7 @@ export async function mountNotebook(root,{home,mountWorkspace}={}) {
         <label class="aw-confirm">Confirmer le mot de passe<input name="confirm-password" id="vault-confirm-password" type="password" autocomplete="new-password"></label>
         <button type="submit"></button><button type="button" class="aw-mode"></button>
       </form>
+      <button type="button" class="aw-remove" hidden>Supprimer ce coffre</button>
       <details class="aw-transfer"><summary>Importer un coffre chiffré (.kdbx)</summary>
         <form aria-label="Importer un coffre chiffré" autocomplete="off">
           <label>Fichier .kdbx<input type="file" accept=".kdbx" required></label>
@@ -55,7 +57,11 @@ export async function mountNotebook(root,{home,mountWorkspace}={}) {
   try {storage=await connect(); vaults=await storage.listVaults()}
   catch {status('Stockage local indisponible.');return}
   let create=!vaults.length
-  for (const v of vaults) select.add(new Option(v.name+' · '+(v.kind==='encrypted'?'Chiffré':'Non chiffré'),v.id))
+  function updateOptions() {
+    select.replaceChildren()
+    for (const v of vaults) select.add(new Option(v.name+' · '+(v.kind==='encrypted'?'Chiffré':'Non chiffré'),v.id))
+  }
+  updateOptions()
   try {
     const last=sessionStorage.getItem('ardoisix-web.selected')
     if (vaults.some(v=>v.id===last)) select.value=last
@@ -69,6 +75,7 @@ export async function mountNotebook(root,{home,mountWorkspace}={}) {
     username.readOnly=create
     username.required=encrypted
     username.value=!encrypted ? '' : create ? newUsername() : vaultUsername(selected)
+    find('.aw-remove').hidden=create
     find('.aw-existing').hidden=create
     find('.aw-new').hidden=!create
     name.required=create
@@ -115,6 +122,35 @@ export async function mountNotebook(root,{home,mountWorkspace}={}) {
   }
   const importer=find('.aw-transfer form')
   const gate=find('.aw-gate')
+  const removeButton=find('.aw-remove')
+  removeButton.onclick=async()=>{
+    if (gate.inert || create) return
+    const id=select.value
+    gate.inert=true
+    let cancelled=false
+    try {
+      const ticket=await storage.prepareVaultRemoval(id)
+      let removed=false
+      if (ticket) {
+        const name=await askVaultRemoval(root,ticket.name)
+        if (name===null) {cancelled=true;return}
+        removed=await ticket.confirm(name)
+      }
+      vaults=await storage.listVaults()
+      updateOptions()
+      if (vaults.some(v=>v.id===id)) select.value=id
+      create=!vaults.length
+      if (create) {newId=crypto.randomUUID(); login.elements.protection.value='clear';name.value=''}
+      change()
+      status(removed ? 'Coffre « '+ticket.name+' » supprimé de ce navigateur.' :
+        'Ce coffre a été modifié ou supprimé. Vérifiez la sélection avant de réessayer.')
+    } catch {status('Impossible de terminer la suppression du coffre. Vérifiez la liste avant de réessayer.')}
+    finally {
+      gate.inert=false
+      if (cancelled) removeButton.focus()
+      else (create ? name : select).focus()
+    }
+  }
   function enter(host,secret) {
     try {sessionStorage.setItem('ardoisix-web.selected',host.descriptor.id)} catch { /* optional preference */ }
     status('')
