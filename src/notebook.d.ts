@@ -13,4 +13,4 @@ export interface WorkspacePane {
 }
 export type MountWorkspace=(container:HTMLElement,options:{host:WorkspaceHost;name:string;protection:'clear'|'encrypted'})=>Promise<WorkspacePane>
 /** Mount the French-language notebook on a dedicated browser page. */
-export function mountNotebook(root: HTMLElement, options?: {home?: string;mountWorkspace?:MountWorkspace}): Promise<void>
+export function mountNotebook(root: HTMLElement, options?: {home?: string;initialVaultId?:string;mountWorkspace?:MountWorkspace}): Promise<void>

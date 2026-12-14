@@ -4,16 +4,7 @@ import {encryptedModel} from './kdbx-notes.js'
 import {createPortableDatabase, openPortableDatabase, PORTABLE_LIMIT, PortableError} from './portable.js'
 import {fold} from './fold.mjs'
 
-const original = {id:'current', name:'Mon carnet', kind:'encrypted'}
-const read = request => new Promise((resolve,reject) => {
-  request.onsuccess = () => resolve(request.result)
-  request.onerror = () => reject(request.error)
-})
-
-async function catalogue(store) {
-  const [saved, legacy] = await Promise.all([read(store.get('catalogue')), read(store.getKey('current'))])
-  return saved ?? (legacy ? [original] : [])
-}
+import {read,catalogue,openDatabase,legacyVaultId} from './vault-database.js'
 
 function clearModel(records) {
   return {
@@ -29,10 +20,7 @@ function clearModel(records) {
 }
 
 export async function connect() {
-  const request=indexedDB.open('ardoisix-web-v1',1)
-  request.onupgradeneeded=()=>request.result.createObjectStore('notebook')
-  const db=await read(request)
-  db.onversionchange=()=>db.close()
+  const db=await openDatabase()
   const store=()=>db.transaction('notebook').objectStore('notebook')
 
   // Creation commits the descriptor AND the initial sealed/clear record together.
@@ -199,7 +187,7 @@ export async function connect() {
       // Reserve the legacy key only for a pristine store. Never recycle it
       // after deletion: an older tab may still hold that vault's session.
       const first=kind==='encrypted' && !(await read(store().count()))
-      const id=first ? original.id : crypto.randomUUID()
+      const id=first ? legacyVaultId : crypto.randomUUID()
       return session(kind==='encrypted' ? {id,name,kind,credentialId} : {id,name,kind},password,true)
     },
     async importEncrypted(file,password,alias) {
