@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {vaultUsername,offerVaultCredential} from './vault-credentials.js'
 import {connect} from './storage.js'
+import {openSharedWorkspace} from './shared-workspace.js'
 import {openWorkspace} from './workspace.js'
 import './picker.css'
 import './notebook.css'
 
-export async function mountNotebook(root,{home}={}) {
+export async function mountNotebook(root,{home,mountWorkspace}={}) {
   root.classList.add('aw-notebook')
   root.innerHTML=`
     <header class="aw-top"><div class="aw-brand"><span class="aw-mark" aria-hidden="true">▤</span><h1>Ardoisix</h1><span class="aw-stage">Expérimental</span></div></header>
@@ -127,7 +128,9 @@ export async function mountNotebook(root,{home}={}) {
     current.textContent=host.descriptor.name
     find('.aw-brand').append(current)
     document.title=host.descriptor.name+' — Ardoisix (expérimental)'
-    openWorkspace(find('.aw-work'),host,status)
+    const work=find('.aw-work')
+    if (mountWorkspace) void openSharedWorkspace(work,host,status,mountWorkspace)
+    else openWorkspace(work,host,status)
   }
   importer.onsubmit=async event=>{
     event.preventDefault()

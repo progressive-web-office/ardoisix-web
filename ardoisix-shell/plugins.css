@@ -1,0 +1,17 @@
+/* SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+#notebook-plugins {min-width:0}
+.plugin-shortcuts,.plugin-installed,.plugin-matches {display:grid;gap:.45rem}
+.plugin-shortcuts:empty {display:none}
+.plugin-shortcuts:not(:empty) {margin-block:.5rem}
+.plugin-dialog {border:1px solid var(--border,GrayText);border-radius:.5rem;background:var(--surface,Canvas);color:var(--text,CanvasText);padding:1rem;width:min(30rem,calc(100vw - 2rem));max-height:85dvh;overflow:auto}
+.plugin-dialog::backdrop {background:#0007}
+.plugin-dialog .plugin-body {display:grid;gap:.6rem}
+.plugin-dialog h2,.plugin-dialog h3,.plugin-dialog p {margin:0}
+.plugin-dialog h3 {margin-top:.7rem}
+.plugin-dialog label:not(.plugin-toggle) {display:grid;gap:.35rem}
+.plugin-dialog textarea {font:inherit;font-family:monospace;width:100%;resize:vertical}
+.plugin-dialog .plugin-toggle {display:inline-flex;align-items:center;gap:.5rem;min-height:2.4rem}
+.plugin-dialog .plugin-row {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.plugin-dialog .plugin-feedback:not(:empty) {display:grid;gap:.35rem;padding:.65rem;border:1px solid var(--border,GrayText)}
+.plugin-dialog>button {margin-top:.75rem}

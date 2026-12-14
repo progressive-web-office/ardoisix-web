@@ -1,2 +1,16 @@
+export interface WorkspaceNote {noteId:string; path:string}
+export interface WorkspaceHost {
+  list(): WorkspaceNote[]
+  listIndexable(): string[]
+  read(id:string): ({kind:'opened'; source:string; revision:string} & WorkspaceNote) | {kind:'refused'}
+  write(note:{noteId:string;baseRevision:string;source:string}): Promise<{kind:string;revision?:string}>
+  create(title:string): Promise<({kind:'created';revision:string} & WorkspaceNote) | {kind:'invalid'|'exists'|'conflict'}>
+}
+export interface WorkspacePane {
+  prepareLeave(): Promise<{ok:boolean;message?:string}>
+  dispose(): void
+  openNote?(path:string): Promise<unknown>
+}
+export type MountWorkspace=(container:HTMLElement,options:{host:WorkspaceHost;name:string;protection:'clear'|'encrypted'})=>Promise<WorkspacePane>
 /** Mount the French-language notebook on a dedicated browser page. */
-export function mountNotebook(root: HTMLElement, options?: {home?: string}): Promise<void>
+export function mountNotebook(root: HTMLElement, options?: {home?: string;mountWorkspace?:MountWorkspace}): Promise<void>

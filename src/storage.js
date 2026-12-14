@@ -138,8 +138,12 @@ export async function connect() {
         const name=title.trim().normalize('NFC')
         if (!name || name.length>200 || /[/\\\p{Cc}]/u.test(name) || /^\.{1,2}$/.test(name)) return {kind:'invalid'}
         const path=name+'.md'
-        return change(model=>model.records.some(n=>n.path===path)
-          ? {kind:'exists'} : {kind:'created',noteId:model.create(path),path})
+        return change(model=>{
+          if (model.records.some(n=>n.path===path)) return {kind:'exists'}
+          const noteId=model.create(path)
+          const {revision}=model.records.find(note=>note.noteId===noteId)
+          return {kind:'created',noteId,path,revision}
+        })
       },
       write({noteId,baseRevision,source}) {
         return change(model=>{

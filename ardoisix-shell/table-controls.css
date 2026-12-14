@@ -1,0 +1,18 @@
+/* SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+.pwo-table-edges {position:fixed;inset:0;pointer-events:none;z-index:5}
+.pwo-table-edges .pwo-table-handle,.pwo-table-edges .pwo-table-drop {position:absolute}
+.pwo-table-edges .pwo-table-handle {pointer-events:auto;box-sizing:border-box;display:grid;place-items:center;width:23px;height:23px;min-width:0;min-height:0;padding:0;border:1px solid var(--border,GrayText);border-radius:4px;background:var(--surface,Canvas);color:var(--text,CanvasText);font:600 16px/1 system-ui}
+.pwo-table-handle:is(.moveRow,.moveColumn) {cursor:grab;touch-action:none}
+.pwo-table-handle:is(.moveRow,.moveColumn):active {cursor:grabbing}
+.pwo-table-handle:is(.addRow,.addColumn) {cursor:pointer}
+.pwo-table-edges .pwo-table-handle[hidden],.pwo-table-drop[hidden] {display:none!important}
+.pwo-table-drop {background:var(--accent,Highlight);pointer-events:none}
+.pwo-table-dialog {pointer-events:auto;max-width:min(24rem,85vw);padding:1rem;color:var(--text,CanvasText);background:var(--surface,Canvas);border:1px solid var(--border,GrayText);border-radius:.5rem}
+.pwo-table-dialog h3 {margin:0 0 .6rem}
+.pwo-table-dialog label {display:grid;gap:.3rem;margin-bottom:.75rem}
+.pwo-table-dialog button+button {margin-inline-start:.5rem}
+@media(pointer:coarse) {
+ .pwo-table-edges .pwo-table-handle {width:44px;height:44px}
+ .pwo-table-dialog :is(select,button) {min-height:44px}
+}
