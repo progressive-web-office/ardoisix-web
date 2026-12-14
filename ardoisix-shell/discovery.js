@@ -4,14 +4,16 @@ import modules from './modules.js'
 
 // The tree is metadata only. An explicit host grant allows these commands to
 // read acknowledged source. Each operation gets a new in-memory snapshot.
-export async function notebookSnapshot(host, catalog) {
+export async function notebookSnapshot(host, catalog, {signal} = {}) {
   const [{MemoryProvider}, {NoteVault}, {FolderIndex}] = await Promise.all(
     [modules.fs, modules.vault, modules.search].map(url => import(url)))
   const allowed = new Set(await host.listIndexable())
   const files = []
   for (const [path, id] of catalog) {
+    signal?.throwIfAborted()
     if (!allowed.has(id)) continue
     const note = await host.read(id)
+    signal?.throwIfAborted()
     if (note?.kind === 'opened' && note.noteId === id && typeof note.source === 'string') {
       files.push([path, note.source])
     }
@@ -20,6 +22,22 @@ export async function notebookSnapshot(host, catalog) {
   const paths = files.map(([path]) => path)
   const vault = new NoteVault(store)
   return {
+    async graph() {
+      // The portable vault contains notes only. Report incomplete reads as unavailable.
+      if (files.length !== allowed.size) return null
+      const nodes = paths.map(path => ({path,kind:'note'}))
+      const indices = new Map(paths.map((path,i) => [path,i]))
+      const edges = []
+      for (const {from,to} of await vault.links()) {
+        if (indices.has(from) && indices.has(to)) edges.push([indices.get(from),indices.get(to)])
+      }
+      for (const [path,refs] of await vault.unresolved()) {
+        const to = nodes.length
+        nodes.push({path,kind:'missing'})
+        for (const {from} of refs) if (indices.has(from)) edges.push([indices.get(from),to])
+      }
+      return {nodes,edges,skipped:0}
+    },
     resolve: (name, from) => vault.resolve(name, from),
     backlinks: path => vault.backlinks(path),
     search: term => new FolderIndex(store, async () => undefined).search(term, paths),
@@ -96,7 +114,7 @@ export function mountDiscovery({host, catalog, openNote}) {
     resolve: async (target, from) => globalThis.ardoisixVault?.resolveWiki ? globalThis.ardoisixVault.resolveWiki(target, from)
       : enabled ? (await snapshot()).resolve(target, from) : undefined,
     async showBacklinks(path) {
-      if (!enabled) return
+      if (!enabled || !incoming.isConnected) return
       const request = ++backlinksRequest
       incoming.replaceChildren()
       try {

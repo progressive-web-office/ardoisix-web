@@ -7,12 +7,19 @@ export async function openSharedWorkspace(work, vault, status, mount) {
   work.classList.add('aw-shared')
   work.hidden=false
   work.innerHTML=`<nav class="aw-vault-actions" aria-label="Actions du coffre">
+    <details><summary>Actions du coffre</summary><div class="aw-action-list">
     <button type="button" class="aw-base">Ouvrir une vue .base</button>
     <button type="button" class="aw-export">Exporter le coffre chiffré</button>
     <button type="button" class="aw-switch">Changer de coffre</button>
     <button type="button" class="aw-simple">Éditeur Markdown simple</button>
+    </div></details>
   </nav><div class="aw-shell-container"></div>`
   const actions=work.querySelector('.aw-vault-actions')
+  const menu=actions.querySelector('details')
+  actions.addEventListener('keydown',event=>{
+    if (event.key==='Escape' && menu.open) {menu.open=false;menu.querySelector('summary').focus()}
+  })
+  actions.addEventListener('click',event=>{if (event.target.closest('button')) {menu.open=false;menu.querySelector('summary').focus()}})
   const container=work.querySelector('.aw-shell-container')
   const base=actions.querySelector('.aw-base')
   const exportButton=actions.querySelector('.aw-export')

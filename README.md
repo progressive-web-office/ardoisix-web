@@ -10,6 +10,15 @@ To delete a local vault, choose it under **Mes coffres**, select **Supprimer ce 
 
 Vaults are local to the browser profile. Clearing site data removes them. Use replaceable notes while evaluating this edition. New encrypted vaults can be transferred as KDBX files. Clear vault export and synchronisation are outside the current scope.
 
+## Shared web workspace
+
+The desktop layout puts the explorer, open note and context panel side by side.
+In an empty vault, choose **Créer la première note**. On a phone, **Notes**,
+**Éditeur** and **Contexte** switch panes without closing the current draft.
+The calendar opens existing daily notes. The context panel resolves incoming
+and outgoing Markdown links within the open vault. The shared workspace groups
+vault switching, export, the simple editor and local base views under **Actions du coffre**.
+
 ## Exchange an encrypted notebook
 
 Create a named vault with **Chiffré**, save the open drafts and choose **Exporter le coffre chiffré**. On the other device choose **Importer un coffre chiffré (.kdbx)**, select the file and enter the same password. Import creates a separate browser copy. If the name is already in use, enter a different local name. To take changes back, export the updated copy. The format is Ardoisix `notes/1` in KDBX 4.0. This release covers named Markdown notes. It rejects unsupported files, including attachments and nested KDBX groups. There is no conversion of earlier encrypted storage formats.
@@ -65,3 +74,5 @@ and waits for save acknowledgements before closing the notebook. Calendar,
 graph, native attachments and plugin services are outside this first adapter.
 
 The web integration selects French within the child editor without changing the enclosing application's saved language preference.
+
+- **WEB-010 (Must).** An open browser vault provides a compact notebook with an actionable empty state, a navigable read-only calendar and the authorized links of the selected note. On a phone the user can switch between the editor, library and context.

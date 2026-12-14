@@ -1,0 +1,17 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.ardoisix-shared-right-panel {display:flex;flex-direction:column;gap:.75rem;min-width:0;overflow:auto;background:var(--library, Canvas);color:var(--text, CanvasText);padding:.75rem;border-inline-start:1px solid var(--border, GrayText)}
+.ardoisix-shared-right-panel > section {min-width:0}
+.ardoisix-shared-right-panel .daily-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.15rem}
+.ardoisix-shared-right-panel .daily-head {display:flex;align-items:center;gap:.25rem;flex-wrap:wrap}
+.ardoisix-shared-right-panel .daily-month {flex:1;text-align:center}
+.ardoisix-shared-right-panel .daily-day,.ardoisix-shared-right-panel button {font:inherit}
+.ardoisix-shared-right-panel .daily-day {min-height:2.5rem}
+.ardoisix-shared-right-panel .daily-day.has-note {font-weight:700;text-decoration:underline}
+.ardoisix-shared-right-panel .daily-day[aria-current=date] {outline:1px solid currentColor}
+.ardoisix-shared-right-panel .ardoisix-vault-panel {min-width:0}
+.ardoisix-shared-right-panel #backlinks {overflow-wrap:anywhere}
+.ardoisix-shared-backlink {display:flex;flex-direction:column;width:100%;text-align:start;overflow-wrap:anywhere;padding:.35rem;background:transparent;color:inherit;border:1px solid var(--border, GrayText);border-radius:.3rem;cursor:pointer}
+.ardoisix-shared-right-panel .ardoisix-vault-list {list-style:none;margin:0;padding:0}
+.ardoisix-shared-right-panel .ardoisix-vault-note,.ardoisix-shared-right-panel .ardoisix-vault-more {width:100%;text-align:start;border:0;background:transparent;color:inherit;padding:.3rem;cursor:pointer}
+.ardoisix-shared-right-panel .ardoisix-vault-status {font-size:.85em;opacity:.8}

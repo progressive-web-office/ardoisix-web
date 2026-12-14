@@ -106,3 +106,25 @@ body {margin:0}
 .aw-remove-dialog h2 {margin-top:0}
 .aw-remove-dialog form>div {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin-top:1rem}
 .aw-remove-dialog button[type=submit]:enabled {background:light-dark(#97302c,#882b29);border-color:transparent;color:white}
+
+/* The shared notebook owns its toolbars. Keep vault actions in the title bar. */
+.aw-notebook:has(.aw-shared) {position:relative;min-height:0}
+.aw-notebook:has(.aw-shared) .aw-top {height:44px;min-height:44px;padding:0 12px;justify-content:flex-start;gap:12px}
+.aw-notebook:has(.aw-shared) .aw-top a {margin-inline-start:auto;margin-inline-end:9.6rem;font-size:.84rem}
+.aw-notebook:has(.aw-shared) .aw-current-name {display:none}
+.aw-notebook:has(.aw-shared) .aw-brand h1 {font-size:1rem}
+.aw-shared .aw-vault-actions {position:absolute;inset:0 8px auto auto;z-index:5;height:44px;padding:0;background:transparent;border:0}
+.aw-vault-actions details {position:relative}
+.aw-vault-actions summary {cursor:pointer;padding:9px .55rem;font-size:.86rem;color:var(--text);border-radius:4px}
+.aw-vault-actions details[open] summary {background:var(--selected)}
+.aw-action-list {position:absolute;right:0;top:100%;width:max-content;padding:.3rem;background:var(--panel);border:1px solid var(--border);border-radius:.5rem;box-shadow:0 .4rem 1.2rem #0003}
+.aw-shared .aw-action-list button {width:100%;padding:.4rem .8rem}
+.aw-shared .aw-action-list button::before {content:none}
+.aw-shared .aw-shell-container iframe {min-height:0}
+@media(max-width:32rem) {
+ .aw-notebook:has(.aw-shared) .aw-top {padding-inline:.4rem;gap:.3rem}
+ .aw-notebook:has(.aw-shared) .aw-brand {gap:.3rem}
+ .aw-notebook:has(.aw-shared) .aw-mark {display:none}
+ .aw-notebook:has(.aw-shared) .aw-top a {margin-inline-end:8.1rem}
+ .aw-vault-actions summary {min-height:44px;display:flex;align-items:center}
+}
