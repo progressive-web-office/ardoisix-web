@@ -1,0 +1,1 @@
+export default {"document": "../embed.js", "fs": "../embed.js", "model": "../embed.js", "html": "../embed.js", "reader": "../embed.js", "writer": "../embed.js", "vault": "../embed.js", "search": "../embed.js", "palette": "../embed.js", "locale": "../embed.js", "calendar": "../embed.js", "canvas": "../embed.js", "prosemirror": "../embed.js", "buildInfo": "../embed.js"}

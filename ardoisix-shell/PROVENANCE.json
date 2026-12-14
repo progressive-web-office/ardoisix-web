@@ -1,0 +1,180 @@
+{
+  "prototypeRevision": "0464479738a788a0a496457d8e8e6734c64dd900",
+  "pwoDistributionCommit": "9037c56904225dde3269d0b0335a47fc2e756a97",
+  "pwoDistributionSha256": "1dfe3aef0fb24025ae919adc60ebcaf8d3e979134cfed35f90f24fb9807d24e4",
+  "patches": [
+    {
+      "file": "shell.js",
+      "anchor": "  for(const method of ['click','showPicker']) {"
+    },
+    {
+      "file": "vault-workspace.js",
+      "anchor": "  workspace=await mount(initialHost,vaults,change)\n}"
+    },
+    {
+      "file": "vault-session.mjs",
+      "anchor": "vault('vault-1','Carnet de terrain',initialHost)"
+    },
+    {
+      "file": "vault-session.mjs",
+      "anchor": "    createVault(name) {\n"
+    },
+    {
+      "file": "library-controls.js",
+      "anchor": "    m.body.append(button('Nouveau coffre',"
+    },
+    {
+      "file": "library-controls.js",
+      "anchor": "'Progressive Web Office \u00b7 Carnet de notes'"
+    },
+    {
+      "file": "library-controls.js",
+      "anchor": "'Cette d\u00e9monstration conserve les coffres en m\u00e9moire pendant la session.'"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "{saved:'Enregistr\u00e9 en m\u00e9moire',clean:'Enregistr\u00e9 en m\u00e9moire',"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "say(session.state().dirty?'Brouillon en m\u00e9moire':'Enregistr\u00e9 en m\u00e9moire')"
+    },
+    {
+      "file": "workspace.html",
+      "anchor": "<title>Carnet de terrain</title>"
+    },
+    {
+      "file": "workspace.html",
+      "anchor": "Carnet de d\u00e9monstration \u00b7 en m\u00e9moire"
+    },
+    {
+      "file": "workspace.html",
+      "anchor": "<script type=\"module\" src=\"/boot.js\"></script>"
+    },
+    {
+      "file": "library-controls.js",
+      "anchor": "settings=button('Param\u00e8tres de l\u2019application',preferences,'settings')"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "  const positionPlugins = () => {\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "  const plugins = mountNotebookPlugins(pluginRoot,{\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "    if (!result.ok) return result\n    displaySettings()\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "  theme.onchange=()=>void configure({theme:theme.value})\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "        if (action==='duplicate' && state.dirty) {\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "  let mode = 'visual'\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "        refresh()\n      },\n      statusChanged:refresh, fileName:()=>entry.path,"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "      openLink:href=>{void follow(href,entry.path);return true},\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "  query.oninput = clearSearch\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "  dialog.onclose = () => { clearSearch(); query.value = '' }\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "    clearSearch()\n    if (!term) return\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "    results.textContent = 'Recherche en cours\u2026'\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "      const hits = await (await snapshot()).search(term)\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "      if (request === searchRequest) results.textContent = 'Recherche indisponible.'\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "  function setMode(next) {\n    if (next === mode) return\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "  function renderReader() {\n    const doc = noteModel()\n"
+    },
+    {
+      "file": "atlas-plugin.js",
+      "anchor": "    related.replaceChildren()\n    controls()\n    if (!current(request)) return\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "        const links = await (await snapshot()).backlinks(path)\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "    linkSnapshot:enabled ? snapshot : null,\n"
+    },
+    {
+      "file": "discovery.js",
+      "anchor": "    resolve: async (target, from) => enabled ? (await snapshot()).resolve(target, from) : undefined,\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "  function showVisualWiki(href,anchor) {\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "    showVisualWiki(href,a)\n    pointerLink=null\n"
+    },
+    {
+      "file": "notes-tabs.js",
+      "anchor": "      for (const {path} of notes) {\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "    editor.mounted()\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "  document.addEventListener('paste',e=>{if(e.clipboardData?.files.length){e.preventDefault();e.stopImmediatePropagation()}},capture)\n  document.addEventListener('drop',e=>{if(e.dataTransfer?.files.length){e.preventDefault();e.stopImmediatePropagation()}},capture)\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "  function noteModel() {\n    const doc = reader.readMarkdown(source)\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "    for (const control of fragment.querySelectorAll('button,input,textarea,select')) control.disabled = true\n"
+    },
+    {
+      "file": "note-pane.js",
+      "anchor": "    const fragment = html.blocksToDom(doc.blocks,document,()=>undefined,doc.references)\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "  document.addEventListener('compositionstart',()=>{composing=true;split.pause()},capture)\n  document.addEventListener('compositionend',()=>{composing=false;split.draftChanged()},capture)\n"
+    },
+    {
+      "file": "shell.js",
+      "anchor": "{label:'Rechercher une note',placeholder:'Titre ou dossier\u2026',flat:20}"
+    }
+  ],
+  "license": "AGPL-3.0-or-later"
+}

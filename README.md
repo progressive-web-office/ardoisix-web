@@ -43,8 +43,22 @@ Import `mountNotebook` from the package and await `mountNotebook(mainElement, {h
 
 - **WEB-007 (Must).** An encrypted vault shall use its local name followed by its KDBX root UUID in parentheses as the password-manager username. Autofilling a saved credential shall open the matching vault only after password validation. The UUID shall survive a transfer.
 
+- **WEB-008 (Must).** When a host supplies the shared desktop workspace, the notebook shall open it against the unlocked vault, route revision-checked edits and creation to that vault, and preserve drafts if leaving fails. A workspace loading failure shall leave the simple Markdown workspace available.
+
 Run `npx playwright install chromium` then `npm test`. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
 
 ## Licence and provenance
 
 The notebook is distributed under AGPL-3.0-or-later. See [LICENSE](LICENSE) and [PROVENANCE.md](PROVENANCE.md) for source revisions and component notices.
+
+The `ardoisix-shell/` directory contains the desktop notebook frontend prepared
+by the Ardoisix assembler (revision `608fcb3594febb332caaf910ecf7bd28169f9b59`,
+archive SHA-256 `4a156c2735fd7ceb9f75e9684bf63da39e51ad8d0c37134d1e72dfcd680cd709`).
+See its HOST-CONTRACT.md, PROVENANCE.json and NOTICE.md. The upstream notice
+describes the assembler's inputs, including its sample notes and snapshot
+manifest. This browser distribution excludes those two inputs. The host
+supplies the matching PWO embed entry and styles, opens the selected vault
+and waits for save acknowledgements before closing the notebook. Calendar,
+graph, native attachments and plugin services are outside this first adapter.
+
+The web integration selects French within the child editor without changing the enclosing application's saved language preference.

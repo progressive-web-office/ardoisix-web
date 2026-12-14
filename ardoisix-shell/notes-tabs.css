@@ -1,0 +1,29 @@
+/* SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+.note-tabs {display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;min-width:0;background:var(--library,Canvas);color:var(--text,CanvasText);border-bottom:1px solid var(--border,GrayText)}
+.note-tabs-scroller {display:flex;align-items:stretch;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.note-tabs-strip {display:flex;flex:none;align-items:stretch}
+.note-tab-group {display:flex;flex:none;align-items:stretch;border-inline-end:1px solid var(--border,GrayText)}
+.note-tabs button,.note-tabs-dialog button,.note-tabs-dialog input {box-sizing:border-box;min-width:44px;min-height:44px;font:inherit}
+.note-tabs button {display:inline-flex;align-items:center;justify-content:center;gap:.3rem;margin:0;padding:0 .4rem;border:0;border-bottom:3px solid transparent;border-radius:0;color:inherit;background:transparent;cursor:pointer}
+.note-tab-group:has([aria-selected=true]) {background:var(--surface,Canvas)}
+.note-tabs button[aria-selected=true] {border-bottom-color:var(--accent,Highlight);font-weight:650}
+.note-tabs button:is(:hover,:focus-visible) {background:var(--sel,ButtonFace)}
+.note-tabs button:focus-visible {outline:2px solid var(--accent,Highlight);outline-offset:-3px}
+.note-tab-title {max-width:clamp(7rem,18vw,16rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-tab-state {font-size:.8rem;color:var(--accent,Highlight)}.note-tab-state:empty {display:none}
+.note-tabs .note-tab-add {flex:none;font-size:1.35rem}
+.note-tabs-feedback {grid-column:1/-1;margin:0;padding:.35rem .7rem;overflow-wrap:anywhere}
+.note-tabs-feedback:empty,.note-tabs-dialog-status:empty {display:none}
+.note-tabs-dialog {box-sizing:border-box;width:min(28rem,calc(100vw - 1rem));max-height:80dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border,GrayText);border-radius:.6rem;padding:1rem;background:var(--surface,Canvas);color:var(--text,CanvasText)}
+.note-tabs-dialog::backdrop {background:#0005}
+.note-tabs-dialog h2 {margin:0 0 .55rem;font-size:1.05rem}
+.note-tabs-dialog-body,.note-tabs-options,.note-tabs-dialog label {display:grid;gap:.35rem}
+.note-tabs-target,.note-tabs-dialog-status {margin:.3rem 0 .5rem;overflow-wrap:anywhere}
+.note-tabs-dialog button {text-align:start;overflow-wrap:anywhere}
+.note-tabs-dialog>button {margin-top:.65rem}
+@media (pointer:coarse) {
+  .note-tabs-dialog {position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,32rem);padding-bottom:max(.8rem,env(safe-area-inset-bottom))}
+}
+.note-tab-group.tab-drop-before,.note-tabs .tab-drop-end {box-shadow:inset 4px 0 var(--accent,Highlight)}
+.note-tabs-more {min-height:1px}

@@ -1,0 +1,12 @@
+/* SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+.wiki-hover-preview {position:fixed;z-index:20;box-sizing:border-box;width:min(22rem,calc(100vw - 12px));max-height:52dvh;overflow:auto;background:var(--surface,Canvas);color:var(--text,CanvasText);border:1px solid var(--border,GrayText);border-radius:.5rem;padding:.85rem 1rem;box-shadow:0 .4rem 1.5rem #0003}
+.wiki-preview-content {min-width:0;line-height:1.45;overflow-wrap:anywhere}
+.wiki-preview-content h3 {margin:.15rem 0;font-size:1.05rem}
+.wiki-preview-content small {display:block;color:var(--muted,GrayText)}
+.wiki-preview-content p {margin:.55rem 0}
+.wiki-hover-preview>button {margin-top:.65rem}
+.wiki-panel-preview:not(:empty) {border-block:1px solid var(--border,GrayText);padding:.5rem 0;margin:.55rem 0}
+.show-wiki-brackets :is(.note-pane a[href^="wiki:"],.wiki-preview-label)::before {content:"[[" / ""}
+.show-wiki-brackets :is(.note-pane a[href^="wiki:"],.wiki-preview-label)::after {content:"]]" / ""}
+.show-wiki-brackets .note-pane a.wiki-missing[href^="wiki:"]::after {content:"]] ＋" / "";font-size:inherit;vertical-align:baseline}

@@ -1,3 +1,4 @@
+import {downloadVault} from './download-vault.js'
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {createNotePicker} from './ardoisix-note-picker.js'
 import {noteLabel} from './ardoisix-note-picker-model.mjs'
@@ -58,12 +59,7 @@ export function openWorkspace(work, host, status) {
     try {
       const bytes=await host.exportEncrypted()
       if (hasDrafts()) { status('Enregistrez chaque brouillon avant d’exporter le coffre.'); return }
-      const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
-      const link=document.createElement('a')
-      link.href=url
-      link.download=host.descriptor.name.replace(/[/\\:*?"<>|]/g,'_')+'.kdbx'
-      work.append(link); link.click(); link.remove()
-      setTimeout(()=>URL.revokeObjectURL(url),60_000)
+      downloadVault(work,host.descriptor.name,bytes)
       status('Copie chiffrée prête au téléchargement.')
     } catch (error) {
       status(error.code==='unsupported-profile'?'Ce coffre utilise un ancien format. L’échange requiert un nouveau coffre chiffré.':'Exportation du coffre impossible.')

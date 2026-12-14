@@ -1,0 +1,17 @@
+/* SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+.dock-layout,.dock-group,#dock-view {min-width:0;min-height:0;overflow:hidden}
+.dock-layout {display:grid;grid-template-columns:minmax(0,1fr)}
+.dock-group {display:flex;flex-direction:column}
+.dock-group[hidden] {display:none}
+.dock-group>:is(#view,#dock-view) {flex:1}
+.dock-group:has(.note-tabs):not(.dock-active) .note-tabs {opacity:.85}
+.dock-layout[data-dock=right] {grid-template-columns:repeat(2,minmax(0,1fr))}
+.dock-layout[data-dock=right] .dock-group+.dock-group {border-inline-start:1px solid var(--border)}
+.dock-layout[data-dock=bottom] {grid-template-rows:repeat(2,minmax(0,1fr))}
+.dock-layout[data-dock=bottom] .dock-group+.dock-group {border-block-start:1px solid var(--border)}
+.desk:has(.dock-layout:not([data-dock=single])) {grid-template-rows:auto minmax(0,1fr) auto}
+@media (max-width:850px) {
+  .dock-layout[data-dock=right] {grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+  .dock-layout[data-dock=right] .dock-group+.dock-group {border-inline-start:0;border-block-start:1px solid var(--border)}
+}

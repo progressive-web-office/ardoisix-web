@@ -1,0 +1,116 @@
+// SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import modules from './modules.js'
+
+// The tree is metadata only. An explicit host grant allows these commands to
+// read acknowledged source. Each operation gets a new in-memory snapshot.
+export async function notebookSnapshot(host, catalog) {
+  const [{MemoryProvider}, {NoteVault}, {FolderIndex}] = await Promise.all(
+    [modules.fs, modules.vault, modules.search].map(url => import(url)))
+  const allowed = new Set(await host.listIndexable())
+  const files = []
+  for (const [path, id] of catalog) {
+    if (!allowed.has(id)) continue
+    const note = await host.read(id)
+    if (note?.kind === 'opened' && note.noteId === id && typeof note.source === 'string') {
+      files.push([path, note.source])
+    }
+  }
+  const store = new MemoryProvider('lookup', 'Carnet', Object.fromEntries(files), false)
+  const paths = files.map(([path]) => path)
+  const vault = new NoteVault(store)
+  return {
+    resolve: (name, from) => vault.resolve(name, from),
+    backlinks: path => vault.backlinks(path),
+    search: term => new FolderIndex(store, async () => undefined).search(term, paths),
+  }
+}
+
+function resultButton(path, excerpt, open) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  const title = document.createElement('strong'), context = document.createElement('span')
+  title.textContent = path.replace(/\.md$/i, '')
+  context.textContent = excerpt
+  button.append(title, context)
+  button.onclick = open
+  return button
+}
+
+export function mountDiscovery({host, catalog, openNote}) {
+  const byId = id => document.getElementById(id)
+  const snapshot = () => notebookSnapshot(host, catalog)
+  const incoming = byId('backlinks')
+  const dialog = byId('body-search'), query = byId('body-query'), results = byId('body-results')
+  const enabled = typeof host.listIndexable === 'function'
+  byId('incoming').hidden = byId('body-find').hidden = !enabled
+  let backlinksRequest = 0, searchRequest = 0
+  function clearSearch() {
+    searchRequest++
+    results.replaceChildren()
+  }
+  byId('body-find').onclick = () => {
+    query.value = ''
+    clearSearch()
+    dialog.showModal()
+    query.focus()
+  }
+  let cachedSnapshot = null, typing = 0
+  query.oninput = globalThis.ardoisixVault ? () => {
+    clearTimeout(typing)
+    if (!query.value.trim()) return clearSearch()
+    typing = setTimeout(() => byId('body-submit').click(), 150)
+  } : clearSearch
+  dialog.onclose = () => { clearSearch(); query.value = ''; if (globalThis.ardoisixVault) cachedSnapshot = null }
+  byId('body-close').onclick = () => dialog.close()
+  query.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault()
+      byId('body-submit').click()
+    }
+  }
+  byId('body-submit').onclick = async () => {
+    const term = query.value.trim()
+    if (globalThis.ardoisixVault && term) searchRequest++
+    else clearSearch()
+    if (!term) return
+    const request = searchRequest
+    if (!(globalThis.ardoisixVault && results.childElementCount)) results.textContent = 'Recherche en cours…'
+    try {
+      const hits = await (await (globalThis.ardoisixVault ? (cachedSnapshot ??= snapshot()) : snapshot())).search(term)
+      if (request !== searchRequest || !dialog.open) return
+      results.replaceChildren(...hits.map(hit => resultButton(hit.path, hit.snippets[0], () => {
+        dialog.close()
+        void openNote(hit.path)
+      })))
+      if (!hits.length) results.textContent = 'Aucun résultat.'
+    } catch {
+      if (globalThis.ardoisixVault) cachedSnapshot = null
+      if (request === searchRequest) results.textContent = 'Recherche indisponible.'
+    }
+  }
+  return {
+    destroy() {backlinksRequest++;clearSearch()},
+    linkSnapshot:globalThis.ardoisixVault?.resolveWiki ? async () => ({resolve: async (name, from) => globalThis.ardoisixVault.resolveWiki(name, from)})
+      : enabled ? snapshot : null,
+    resolve: async (target, from) => globalThis.ardoisixVault?.resolveWiki ? globalThis.ardoisixVault.resolveWiki(target, from)
+      : enabled ? (await snapshot()).resolve(target, from) : undefined,
+    async showBacklinks(path) {
+      if (!enabled) return
+      const request = ++backlinksRequest
+      incoming.replaceChildren()
+      try {
+        const indexed = globalThis.ardoisixVault?.backlinks ? await globalThis.ardoisixVault.backlinks(path) : undefined
+        if (indexed === null) throw new Error('unavailable')
+        const links = indexed ? indexed.map(link => ({from: link.path, context: link.contexts.join(' … ')}))
+          : await (await snapshot()).backlinks(path)
+        if (request !== backlinksRequest) return
+        incoming.replaceChildren(...links.map(link =>
+          resultButton(link.from, link.context, () => void openNote(link.from))))
+        if (!links.length) incoming.textContent = 'Aucun lien entrant.'
+      } catch {
+        if (request === backlinksRequest) incoming.textContent = 'Liens entrants indisponibles.'
+      }
+    },
+  }
+}
