@@ -86,3 +86,6 @@ body {margin:0}
 .aw-base-dialog h2 {margin-top:0}
 .aw-base-dialog ul {padding:0;list-style:none}
 .aw-base-dialog li button {width:100%;text-align:start}
+.aw-transfer {margin-block-start:1.3rem}
+.aw-transfer summary {cursor:pointer;color:var(--accent)}
+.aw-transfer form {display:grid;gap:.8rem;margin-block-start:.8rem}

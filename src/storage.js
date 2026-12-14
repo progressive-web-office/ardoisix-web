@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import {newVault, openVault, saveVault} from './kdbx.ts'
+import {openVault} from './kdbx.ts'
+import {encryptedModel} from './kdbx-notes.js'
+import {createPortableDatabase, openPortableDatabase, PORTABLE_LIMIT, PortableError} from './portable.js'
 import {fold} from './fold.mjs'
 
 const original = {id:'current', name:'Mon carnet', kind:'encrypted'}
@@ -11,35 +13,6 @@ const read = request => new Promise((resolve,reject) => {
 async function catalogue(store) {
   const [saved, legacy] = await Promise.all([read(store.get('catalogue')), read(store.getKey('current'))])
   return saved ?? (legacy ? [original] : [])
-}
-
-// Both backends expose the same note records in memory. Only the encrypted
-// backend serialises a KDBX. Its on-disk fields also match the first web release.
-function encryptedModel(db) {
-  const group=db.getDefaultGroup()
-  const records=group.entries.map(entry=>({
-    noteId:entry.uuid.id, path:entry.fields.get('Title'), source:entry.fields.get('Notes') ?? '',
-    revision:entry.fields.get('Revision')
-  }))
-  return {
-    records,
-    create(path) {
-      const entry=db.createEntry(group)
-      const revision=crypto.randomUUID()
-      entry.fields.set('Title',path)
-      entry.fields.set('Revision',revision)
-      records.push({noteId:entry.uuid.id,path,source:'',revision})
-      return entry.uuid.id
-    },
-    update(note,source,revision) {
-      const entry=group.entries.find(e=>e.uuid.id===note.noteId)
-      entry.fields.set('Notes',source)
-      entry.fields.set('Revision',revision)
-      entry.times.update()
-      Object.assign(note,{source,revision})
-    },
-    async encode() {return {bytes:await saveVault(db)}}
-  }
 }
 
 function clearModel(records) {
@@ -89,7 +62,7 @@ export async function connect() {
     })
   }
 
-  async function session(descriptor, password, create) {
+  async function session(descriptor, password, create, imported) {
     const {id,kind}=descriptor
     const encrypted=kind==='encrypted'
     async function decode(row) {
@@ -98,8 +71,9 @@ export async function connect() {
     }
     let snapshot
     if (create) {
-      snapshot=encrypted ? encryptedModel(await newVault(descriptor.name,password)) : clearModel([])
-      if (!await commit(id,undefined,await snapshot.encode(),descriptor)) throw new Error('Name taken')
+      snapshot=imported ? encryptedModel(imported.db) : encrypted ? encryptedModel(await createPortableDatabase(descriptor.name,password)) : clearModel([])
+      const data=imported ? {bytes:imported.bytes} : await snapshot.encode()
+      if (!await commit(id,undefined,data,descriptor)) throw new PortableError('name-taken')
     } else snapshot=await decode(await read(store().get(id)))
 
     async function change(edit) {
@@ -107,12 +81,20 @@ export async function connect() {
       const working=await decode(base)
       const outcome=edit(working)
       if (!['created','saved'].includes(outcome.kind)) return outcome
-      if (!await commit(id,base.generation,await working.encode())) return {kind:'conflict'}
+      const data=await working.encode()
+      if (encrypted && data.bytes.length>PORTABLE_LIMIT) throw new PortableError('file-too-large')
+      if (!await commit(id,base.generation,data)) return {kind:'conflict'}
       snapshot=working
       return outcome
     }
     return {
       descriptor,
+      async exportEncrypted() {
+        if (!encrypted) throw new PortableError('unsupported-profile')
+        const row=await read(store().get(id))
+        await openPortableDatabase(row.bytes,password)
+        return row.bytes
+      },
       list:()=>snapshot.records.map(({noteId,path})=>({noteId,path})),
       search(query,draft) {
         const words=fold(query.trim()).split(/\s+/).filter(Boolean)
@@ -154,6 +136,14 @@ export async function connect() {
       const first=kind==='encrypted' && !(await catalogue(store())).length
       const id=first ? original.id : crypto.randomUUID()
       return session({id,name,kind},password,true)
+    },
+    async importEncrypted(file,password,alias) {
+      if (!file || file.size>PORTABLE_LIMIT) throw new PortableError('invalid-file')
+      const bytes=new Uint8Array(await file.arrayBuffer())
+      const db=await openPortableDatabase(bytes,password)
+      const name=(alias?.trim() || db.meta.name).normalize('NFC')
+      if (!name || name.length>100 || /\p{Cc}/u.test(name)) throw new PortableError('invalid-input')
+      return session({id:crypto.randomUUID(),name,kind:'encrypted'},password,true,{db,bytes})
     },
     async unlock(id,password) {
       const descriptor=(await catalogue(store())).find(item=>item.id===id)

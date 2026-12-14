@@ -4,7 +4,13 @@ Create a named vault, add a note and save its Markdown. The explorer searches ti
 
 The French-language browser edition creates unencrypted vaults by default. Choose **Chiffré** at creation to protect note names and contents in a KDBX 4 database. The vault name remains visible in the selector. Losing the password makes the encrypted notes unrecoverable. The original 0.1 encrypted notebook appears as **Mon carnet** and uses its existing password.
 
-Vaults are local to the browser profile. Clearing site data removes them. Use replaceable notes while evaluating this edition. Export, sync and opening native Ardoisix vaults remain outside its current scope.
+Vaults are local to the browser profile. Clearing site data removes them. Use replaceable notes while evaluating this edition. New encrypted vaults can be transferred as KDBX files. Clear vault export and synchronisation are outside the current scope.
+
+## Exchange an encrypted notebook
+
+Create a named vault with **Chiffré**, save the open drafts and choose **Exporter le coffre chiffré**. On the other device choose **Importer un coffre chiffré (.kdbx)**, select the file and enter the same password. Import creates a separate browser copy. If the name is already in use, enter a different local name. To take changes back, export the updated copy. The format is Ardoisix `notes/1` in KDBX 4.0. This release covers named Markdown notes. It rejects unsupported files, including attachments and nested KDBX groups. There is no conversion of earlier encrypted storage formats.
+
+For a native WebView, run `npm ci && npm run build:portable` and import `dist-portable/portable.js`. It includes the codec and key derivation. No filesystem, IndexedDB or network is required by this ES module. See [the file and host contract](PORTABLE.md).
 
 ## Open a base view
 
@@ -30,6 +36,8 @@ Import `mountNotebook` from the package and await `mountNotebook(mainElement, {h
 - **WEB-004 (Must).** Each vault shall have a unique, user-supplied name. Creation shall default to unencrypted storage and disclose the consequences of the encrypted option. Opening or updating one vault shall preserve the others, including the original encrypted notebook.
 
 - **WEB-005 (Must).** When a local definition is selected, the explorer shall use Ardoisix Core to list matching saved notes from the open vault and open the selected result. Invalid definitions and runs that exceed limits shall give visible feedback.
+
+- **WEB-006 (Must).** A new encrypted vault shall be exportable and importable as a named notes/1 document with the same password, note identifiers, paths, revisions and text. The importer shall reject unsupported content before committing and shall never overwrite an existing vault.
 
 Run `npx playwright install chromium` then `npm test`. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
 
