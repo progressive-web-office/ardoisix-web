@@ -17,3 +17,10 @@ contributors. The full upstream package is not included. The selected JavaScript
 files and licence were compared byte for byte with the npm package archive
 `fake-indexeddb-6.2.5.tgz`, SHA-256
 `f790f803ae4cfd7ebe2705b0f4c9116a387cd0d6988288eec15ff437e34cd6fb`.
+
+The dock model, icons, separators and group renderer originate in Ardoisix
+`1202fea23e605d91087757e881aded5fb1a66ab8` (AGPL-3.0-or-later). The host
+supplies panel nodes and releases the dock with the unlocked editor. The settings,
+About and start page modules and styles come from the shared-surface extraction of
+the same workbench. Browser adapters live in `browser-workbench.mjs` and
+`browser-dock.mjs`.

@@ -58,6 +58,11 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   const timer=setInterval(poll,300);poll()
   return {
     element:root,
+    dockPanels: [
+      calendar && ['calendar','Calendrier',calendar.element.parentElement],
+      ['backlinks','Liens entrants',incoming],
+      panels && ['outgoing','Liens sortants',panels.outgoing],
+    ].filter(Boolean),
     refresh(){if(!alive)return;scope.invalidate();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
     dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);scope.revoke();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
   }

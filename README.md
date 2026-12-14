@@ -78,3 +78,5 @@ The web integration selects French within the child editor without changing the 
 - **WEB-010 (Must).** An open browser vault provides a compact notebook with an actionable empty state, a navigable read-only calendar and the authorized links of the selected note. On a phone the user can switch between the editor, library and context.
 
 - **WEB-011 (Must).** When a trusted launcher lists browser vaults, the module shall expose only their local identifiers, display names and protection types. Selecting a vault by identifier shall open a clear vault or select the encrypted vault for password entry.
+
+- **WEB-012 (Must).** When a vault is open, the browser notebook shall mount the shared Ardoisix dock, start page, settings and About surfaces in the editor document. Panels can move between sides and groups, and separators support pointer and keyboard resizing. The PWO integration exercises the shared controls with clear and encrypted browser vaults.
