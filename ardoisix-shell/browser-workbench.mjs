@@ -3,6 +3,7 @@ import {mountStartPage} from './ardoisix-shared-start.js'
 import {createSettingsWindow} from './ardoisix-shared-settings.js'
 import {createAboutWindow} from './ardoisix-shared-about.js'
 import {iconizeDeskbar} from './ardoisix-icons.js'
+import {shortcutLabel} from './ardoisix-settings-core.mjs'
 import {THEMES, themeCss} from './ardoisix-themes.mjs'
 
 const source = 'https://github.com/progressive-web-office/ardoisix-web'
@@ -10,6 +11,7 @@ const pwo = 'https://github.com/progressive-web-office/progressive-web-office.gi
 
 export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   const apple = /Mac|iPad|iPhone/.test(navigator.platform)
+  const shortcutText = key => shortcutLabel(key === 'N' ? 'Alt+N' : key,apple)
   const click = selector => document.querySelector(selector)?.click()
   const editable = new Set(['theme','style','sort','autoReveal','showWikiBrackets'])
   const runtimeLabel = 'Application web · navigateur'
@@ -36,7 +38,7 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   }
   const visible = new Set(['version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commands.filter(c=>c.key).map(c=>c.id)])
   const settings = createSettingsWindow({
-    apple, context:{name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
+    apple,shortcutText,context:{name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
     includeRow:row=>visible.has(row.id),read:row=>shell.settings()[row.id],
     write:async(row,value)=>{
       if (!editable.has(row.id)) return false
@@ -52,7 +54,7 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
     openExternal:vault.openExternal,
   })
   const start = mountStartPage({
-    workspace:document.querySelector('.note-workspace'),apple,current:shell.current,openNote:shell.open,
+    workspace:document.querySelector('.note-workspace'),apple,shortcutText,current:shell.current,openNote:shell.open,
     recent:()=>[],click,openCommands:palette,hasCalendar:false,supports:id=>['newNote','find','searchContent','palette'].includes(id),run:()=>{},
   })
   const button = document.createElement('button')
@@ -64,10 +66,14 @@ export function mountBrowserWorkbench({shell,vault,build,openPalette}) {
   iconizeDeskbar(document.querySelector('.deskbar'),'Palette de commandes')
   const lifetime = new AbortController()
   function handleShortcut(event) {
-    if (lifetime.signal.aborted || !event.cancelable || event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+    if (lifetime.signal.aborted || !event.cancelable || event.defaultPrevented || event.isComposing || event.getModifierState('AltGraph') || event.shiftKey ||
         !(apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) ||
         document.querySelector('dialog[open], [role="menu"]:not([hidden])')) return false
-    const action = commands.find(command=>command.key===event.key.toLowerCase())
+    // Chromium can reserve Mod+N before dispatch. The displayed alternative is
+    // Mod+Alt+N; Option on a Mac may report a dead key, so use its physical code.
+    const newNote = event.altKey && event.code === 'KeyN'
+    if (event.altKey && !newNote) return false
+    const action = commands.find(command=>command.key === (newNote ? 'n' : event.key.toLowerCase()))
     if (!action) return false
     event.preventDefault()
     event.stopPropagation()

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {ribbonIcon} from './ardoisix-ribbon-icons.js'
 function element(tag, properties = {}, ...children) {const node=Object.assign(document.createElement(tag), properties);node.append(...children.filter(child=>child!==undefined && child!==null));return node}
-export function mountStartPage({workspace, apple, openCommands, hasCalendar, run, click, recent, hideRecent = () => {}, current = () => null, openNote = () => {}, watchNodes = [], supports = () => true}) {
+export function mountStartPage({workspace, apple, openCommands, hasCalendar, run, click, recent, hideRecent = () => {}, current = () => null, openNote = () => {}, watchNodes = [], supports = () => true, shortcutText}) {
   if (!workspace || workspace.querySelector('.ardoisix-start')) return
-  const keys = key => apple ? `⌘ ${key}` : `Ctrl+${key}`
+  const keys = shortcutText ?? (key => apple ? `⌘ ${key}` : `Ctrl+${key}`)
   const choice = (icon, label, action, key, module) => {
     const button = element('button', {type: 'button', className: 'ardoisix-start-choice'}, ribbonIcon(icon),
       element('span', {textContent: label}), key ? element('kbd', {textContent: keys(key)}) : null)

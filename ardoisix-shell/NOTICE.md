@@ -24,3 +24,5 @@ supplies panel nodes and releases the dock with the unlocked editor. The setting
 About and start page modules and styles come from the shared-surface extraction of
 the same workbench. Browser adapters live in `browser-workbench.mjs` and
 `browser-dock.mjs`.
+The shared surfaces with host-supplied shortcut labels are from extraction
+`130d66f4a875ae39595862464944c5c623db46ed`.
