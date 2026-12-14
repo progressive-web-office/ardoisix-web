@@ -4,6 +4,8 @@ Create a named vault, add a note and save its Markdown. The explorer searches ti
 
 The French-language browser edition creates unencrypted vaults by default. Choose **Chiffré** at creation to protect note names and contents in a KDBX 4 database. The vault name remains visible in the selector. Losing the password makes the encrypted notes unrecoverable. The original 0.1 encrypted notebook appears as **Mon carnet** and uses its existing password.
 
+Password managers can save one login per encrypted vault as **Vault name (UUID)**. Choose that login when reopening the vault. The UUID comes from the root of the KDBX file and survives export and import. A local alias changes the name shown before the UUID. Older browser vaults learn their UUID on the next successful unlock. The manager controls its own save prompts.
+
 Vaults are local to the browser profile. Clearing site data removes them. Use replaceable notes while evaluating this edition. New encrypted vaults can be transferred as KDBX files. Clear vault export and synchronisation are outside the current scope.
 
 ## Exchange an encrypted notebook
@@ -38,6 +40,8 @@ Import `mountNotebook` from the package and await `mountNotebook(mainElement, {h
 - **WEB-005 (Must).** When a local definition is selected, the explorer shall use Ardoisix Core to list matching saved notes from the open vault and open the selected result. Invalid definitions and runs that exceed limits shall give visible feedback.
 
 - **WEB-006 (Must).** A new encrypted vault shall be exportable and importable as a named notes/1 document with the same password, note identifiers, paths, revisions and text. The importer shall reject unsupported content before committing and shall never overwrite an existing vault.
+
+- **WEB-007 (Must).** An encrypted vault shall use its local name followed by its KDBX root UUID in parentheses as the password-manager username. Autofilling a saved credential shall open the matching vault only after password validation. The UUID shall survive a transfer.
 
 Run `npx playwright install chromium` then `npm test`. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
 
