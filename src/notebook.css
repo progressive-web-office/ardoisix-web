@@ -6,7 +6,7 @@ body {margin:0}
   --text:light-dark(#202c35,#edf1f4);--muted:light-dark(#536470,#bac4cb);
   --border:light-dark(#cbd4da,#46535d);--accent:light-dark(#365c73,#b5d4e5);
   --selected:light-dark(#deebf2,#354858);
-  box-sizing:border-box;min-height:100dvh;color:var(--text);background:var(--surface);
+  box-sizing:border-box;min-height:100dvh;color:inherit;background:var(--surface);
   font:1rem/1.5 system-ui,sans-serif;display:flex;flex-direction:column;
 }
 .aw-notebook * {box-sizing:border-box}
@@ -80,3 +80,9 @@ body {margin:0}
 }
 .aw-current-name {padding-inline-start:.65rem;border-inline-start:1px solid var(--border);font-weight:550;overflow-wrap:anywhere}
 .aw-brand {min-width:0}
+
+.aw-base-dialog {width:min(30rem,calc(100vw - 2rem));max-height:80dvh;padding:1.25rem;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:.5rem}
+.aw-base-dialog::backdrop {background:rgb(0 0 0 / .4)}
+.aw-base-dialog h2 {margin-top:0}
+.aw-base-dialog ul {padding:0;list-style:none}
+.aw-base-dialog li button {width:100%;text-align:start}

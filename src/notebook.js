@@ -29,7 +29,7 @@ export async function mountNotebook(root,{home}={}) {
     <p role="status" aria-live="polite"></p>
     <footer><a href="https://github.com/progressive-web-office/ardoisix-web" target="_blank" rel="noopener noreferrer">Code source du carnet</a></footer>`
   const find=s=>root.querySelector(s)
-  const status=text=>{find('[role=status]').textContent=text}
+  const status=text=>{find(':scope > [role=status]').textContent=text}
   if (home) {
     const back=document.createElement('a')
     back.href=home

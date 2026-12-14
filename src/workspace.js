@@ -2,6 +2,7 @@
 import {createNotePicker} from './ardoisix-note-picker.js'
 import {noteLabel} from './ardoisix-note-picker-model.mjs'
 import {createSaveSession} from './save-session.mjs'
+import {openBaseView} from './base-view.js'
 import {mountNoteTabs} from './note-tabs.js'
 
 export function openWorkspace(work, host, status) {
@@ -13,6 +14,7 @@ export function openWorkspace(work, host, status) {
       <p class="aw-library-empty"></p>
       <form class="aw-create" autocomplete="off"><label>Nom de la nouvelle note<input required maxlength="200" spellcheck="false"></label>
         <button>Créer la note</button></form>
+      <button class="aw-open-base">Ouvrir une vue .base</button>
       <button class="aw-switch">Changer de coffre</button>
     </aside>
     <section class="aw-desk" aria-label="Éditeur">
@@ -39,6 +41,7 @@ export function openWorkspace(work, host, status) {
     location.reload()
   }
 
+  find('.aw-open-base').onclick=()=>openBaseView(work,host,open)
   const tabs = mountNoteTabs(find('.aw-strip'), {select,close})
   const picker = createNotePicker({
     id:'note-picker', none:'Choisir une note', value:()=>drafts.get(active)?.path ?? '',
