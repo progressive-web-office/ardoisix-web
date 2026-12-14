@@ -4,7 +4,7 @@ import {TABS, defaultValue, pageRows, searchRows, settingsNavigation, shortcutLa
 import {THEMES} from './ardoisix-themes.mjs'
 import {generateTheme, importTheme, exportTheme, withTheme} from './ardoisix-custom-themes-model.mjs'
 import {FORMAT_TOOLS, formatBarItems, moveTool, toggleTool} from './ardoisix-format-bar-model.mjs'
-import {addFolder, completeLayout, foldersOf, moveInto, moveNode, nodeAt, removeFolder, renameFolder} from './ardoisix-ribbon-model.mjs'
+import {validLayout, addFolder, completeLayout, foldersOf, moveInto, moveNode, nodeAt, removeFolder, renameFolder} from './ardoisix-ribbon-model.mjs'
 const ACCENTS = [['#2f6fd6', 'Bleu'], ['#0f7c8c', 'Sarcelle'], ['#2f7d32', 'Vert'], ['#b25e09', 'Ambre'], ['#c0392b', 'Rouge'], ['#b0306b', 'Framboise'], ['#6b3fa0', 'Violet']]
 function element(tag, properties = {}, ...children) {const node=Object.assign(document.createElement(tag), properties);node.append(...children.filter(child=>child!==undefined && child!==null));return node}
 

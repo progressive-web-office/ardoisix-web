@@ -13,9 +13,9 @@ Vaults are local to the browser profile. Clearing site data removes them. Use re
 ## Shared web workspace
 
 The desktop layout puts the explorer, open note and context panel side by side.
-In an empty vault, choose **Créer la première note**. On a phone, **Notes**,
+The start page offers **Nouvelle note**, **Note du jour**, file navigation, content search and the command palette. A clear vault also supports **Nouvelle base** and **Nouveau canevas**. On a phone, **Notes**,
 **Éditeur** and **Contexte** switch panes without closing the current draft.
-The calendar opens existing daily notes. The context panel resolves incoming
+Select a calendar day to create its Markdown note or reopen it. The gear controls the folder, name format, title and template for the session. The context panel resolves incoming
 and outgoing Markdown links within the open vault. The shared workspace groups
 vault switching, export, the simple editor and local base views under **Actions du coffre**.
 

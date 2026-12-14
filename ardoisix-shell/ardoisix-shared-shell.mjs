@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Sébastien Celles
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {mountBrowserWorkbench} from './browser-workbench.mjs'
+import {drawBase} from './ardoisix-base-view.js'
+import {mountCanvas,revokeCanvasPreviews} from './ardoisix-canvas-view.js'
+import {dailyPatch,dailySettings} from './ardoisix-daily-model.mjs'
 import {mountBrowserDock} from './browser-dock.mjs'
 import {mountSharedRightPanel} from './ardoisix-shared-right-panel.mjs'
 import {notebookSnapshot} from './discovery.js'
@@ -14,7 +17,28 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
   if (typeof name !== 'string' || !name.trim()) throw new TypeError('A notebook name is required')
   if (globalThis.ardoisixVault) throw new Error('A notebook is already mounted in this document')
   let panel, dock, workbench, workspace, disposed = false
-  const vault = Object.freeze({...capabilities,name,kind:'web',openSettings:()=>workbench?.settings.open(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
+  const preferences={}
+  const supports=kind=>host.documentKinds?.includes(kind)===true
+  const viewFile=path=>supports('canvas') && path.endsWith('.canvas') ? 'canvas' : supports('base') && path.endsWith('.base') ? 'base' : null
+  const epoch=crypto.randomUUID()
+  const active=()=>!disposed && globalThis.ardoisixVault===vault
+  async function showViewFile(container,source,path,update) {
+    try {
+      if (viewFile(path)==='canvas') return await mountCanvas(container,source,{path,update})
+      let generation=0
+      async function draw(view) {
+        const id=++generation
+        const result=await host.queryBase(source,{view,path})
+        if (!active() || !container.isConnected || id!==generation) return
+        if (result?.kind!=='view') {container.textContent=result?.message ?? 'Base indisponible.';return}
+        const node=await drawBase(result,{openNote:path=>globalThis.ardoisixShell?.open(path),switchView:draw,
+          edit:()=>document.querySelector('#note-modes [data-mode=code]')?.click()})
+        if (active() && container.isConnected && id===generation) container.replaceChildren(node)
+      }
+      await draw(null)
+    } catch {if (active() && container.isConnected) container.textContent='Ouverture du document impossible.'}
+  }
+  const vault = Object.freeze({...capabilities,name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
   globalThis.ardoisixVault = vault
   try {
     const fs = await import(modules.fs)
@@ -29,14 +53,15 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
       const snapshot = await notebookSnapshot(host,catalog,{signal})
       return snapshot.graph()
     } : undefined
-    panel = mountSharedRightPanel({container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph})
+    panel = mountSharedRightPanel({container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph,dailySettings:()=>dailySettings(preferences),saveDaily:value=>Object.assign(preferences,dailyPatch(value)),say:text=>{document.querySelector('#status').textContent=text}})
     dock = mountBrowserDock(panel)
-    workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,build:fs.BUILD,openPalette:fs.openPalette})
+    workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,dock,panel,preferences,build:fs.BUILD,openPalette:fs.openPalette})
     return {
       prepareLeave: () => disposed ? Promise.resolve({ok:false,message:'Carnet fermé.'}) : workspace.prepareLeave(),
       dispose() {
         if (disposed) return
         disposed = true
+        revokeCanvasPreviews()
         workbench.dispose()
         dock.dispose()
         panel.dispose()

@@ -1,0 +1,5 @@
+Native base commit: 1202fea23e605d91087757e881aded5fb1a66ab8
+Common surfaces and dock: 130d66f4a875ae39595862464944c5c623db46ed
+Ribbon extraction commit: 8e9f92d3b78f674f54380b3e7467c4a3769bec1c
+Source: native apps/desktop/ui/ardoisix-workbench.js and
+ardoisix-workbench.css and their referenced models.

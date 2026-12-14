@@ -19,6 +19,10 @@ struct Input {
     definition: String,
     notes: Vec<Note>,
     now: i64,
+    view: Option<String>,
+    path: Option<String>,
+    #[serde(default)]
+    full: bool,
 }
 
 fn select_notes(request: &[u8]) -> Result<Vec<u8>, ()> {
@@ -27,7 +31,7 @@ fn select_notes(request: &[u8]) -> Result<Vec<u8>, ()> {
         return Err(());
     }
     let base = parse_base(&input.definition).map_err(|_| ())?;
-    let vault = Vault::new(
+    let mut vault = Vault::new(
         input
             .notes
             .iter()
@@ -35,8 +39,13 @@ fn select_notes(request: &[u8]) -> Result<Vec<u8>, ()> {
             .collect(),
     );
     let mut query = Query::new(Date::new(input.now, true).ok_or(())?);
+    query.view = input.view;
+    query.this = input.path.as_deref().map(|p| vault.find(p).unwrap_or_else(|| vault.add(NoteFile::bare(p))));
     query.steps = 200_000;
     let result = run(&base, &vault, &query);
+    if input.full {
+        return serde_json::to_vec(&result).map_err(|_| ());
+    }
     if !result.problems.is_empty() {
         return Err(());
     }
