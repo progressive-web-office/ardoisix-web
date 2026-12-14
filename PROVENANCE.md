@@ -21,3 +21,19 @@ Ardoisix revision `3af57667f97e552346f0527083299a9b73bf5c48`. The source
 archive SHA-256 is `d44db39a6c1d8cdedbb805dfaa5c837b55425ed8ee277c5b8572d38a89f7a18e`.
 The corresponding notices and integration contract are included as
 `RIGHT-PANEL-LICENSE.md` and `RIGHT-PANEL-CONTRACT.md`.
+
+## Verifying the shared notebook UI
+
+Pin a Git commit of this repository. Inside `ardoisix-shell`,
+`sha256sum -c SHARED-UI-SHA256SUMS` verifies the canonical Ardoisix UI sources,
+including the panels, dock, About window, settings schema, themes, icons and
+their local models. The host chooses the surfaces it mounts. The browser
+mounting and revocation adapters have their own integration contract.
+
+`SHELL-SHA256SUMS` additionally covers every file distributed in this shell,
+including the adapters, module map, styles, assets, notices and vendored code.
+It is an integrity inventory, not an instruction to install browser adapters
+in a native application. The PWO embed and its compiled assets are supplied
+and pinned separately by the consuming application. Run
+`python3 scripts/shared-ui-manifest.py --check` to detect changed, missing and
+new files. Omit `--check` to regenerate the inventories for a release.
