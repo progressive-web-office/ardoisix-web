@@ -1,21 +1,82 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 :root {color-scheme:light dark}
-body {margin:0;background:Canvas;color:CanvasText}
-.aw-notebook {--border:color-mix(in srgb, CanvasText 24%, Canvas);--muted:color-mix(in srgb, CanvasText 70%, Canvas);font:1rem/1.5 system-ui,sans-serif;max-width:70rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
-.aw-notebook [hidden] {display:none}
-.aw-notebook header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);margin-bottom:1.75rem}
-.aw-notebook h1 {font-size:1.65rem;letter-spacing:-.03em}
-.aw-notebook h2 {margin-top:0;font-size:1.25rem}
-.aw-notebook form,.aw-notebook aside,.aw-notebook article {display:grid;align-content:start;gap:1rem}
-.aw-gate {max-width:32rem;margin:3rem auto}
-.aw-work {display:grid;grid-template-columns:minmax(12rem,17rem) minmax(0,1fr);gap:clamp(1rem,4vw,3rem)}
-.aw-notebook label {display:grid;gap:.3rem}
-.aw-notebook input,.aw-notebook textarea,.aw-notebook button {box-sizing:border-box;font:inherit;color:inherit;padding:.5rem .75rem;border-radius:.4rem;border:1px solid var(--border);background:Canvas;min-height:44px}
-.aw-notebook button {cursor:pointer;background:color-mix(in srgb,#92a8b9 18%,Canvas)}
-.aw-notebook button:disabled {opacity:.55}
-.aw-notebook textarea {width:100%;min-height:45vh;resize:vertical;font-family:ui-monospace,monospace}
-.aw-notebook input {width:100%}
-.aw-notebook :focus-visible {outline:2px solid Highlight;outline-offset:2px}
+body {margin:0}
+.aw-notebook {
+  --surface:light-dark(#fff,#202327);--panel:light-dark(#f3f5f6,#292d32);--bg:var(--surface);
+  --text:light-dark(#202c35,#edf1f4);--muted:light-dark(#536470,#bac4cb);
+  --border:light-dark(#cbd4da,#46535d);--accent:light-dark(#365c73,#b5d4e5);
+  --selected:light-dark(#deebf2,#354858);
+  box-sizing:border-box;min-height:100dvh;color:var(--text);background:var(--surface);
+  font:1rem/1.5 system-ui,sans-serif;display:flex;flex-direction:column;
+}
+.aw-notebook * {box-sizing:border-box}
+.aw-notebook [hidden] {display:none!important}
+.aw-notebook .aw-top {min-height:3.75rem;padding:.45rem clamp(1rem,3vw,2.5rem);display:flex;gap:.8rem;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--panel)}
+.aw-brand {display:flex;align-items:center;flex-wrap:wrap;gap:.65rem}
+.aw-notebook h1 {font-size:1.24rem;line-height:1.3;letter-spacing:-.03em;margin:0}
+.aw-mark {display:grid;place-items:center;width:1.7rem;height:1.7rem;border-radius:.37rem;background:#3a5567;color:white;font-size:1.35rem}
+.aw-stage {font-size:.77rem;line-height:1.5;color:var(--accent);border:1px solid var(--border);border-radius:.3rem;padding:0 .45rem}
+.aw-notebook a {color:var(--accent);text-underline-offset:.2em}
+.aw-notebook button,.aw-notebook input,.aw-notebook select,.aw-notebook textarea {font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:.4rem;padding:.5rem .7rem;min-height:42px}
+.aw-notebook input:not([type=radio]),.aw-notebook select {width:100%;min-width:0}
+.aw-notebook button {cursor:pointer}
+.aw-notebook button:disabled {opacity:.55;cursor:default}
+.aw-notebook :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.aw-notebook label {display:grid;gap:.25rem;font-size:.88rem;font-weight:550}
+.aw-notebook footer,.aw-notebook>[role=status] {padding:.45rem clamp(1rem,3vw,2.5rem);font-size:.84rem}
+.aw-notebook>[role=status]:empty {display:none}
+.aw-notebook footer {border-top:1px solid var(--border);color:var(--muted);margin-top:auto}
+.aw-notebook .aw-gate {width:min(34rem,100%);align-self:center;padding:clamp(1.3rem,4vw,3rem) 1.2rem}
+.aw-gate h2 {font-size:1.75rem;letter-spacing:-.04em;margin:.2rem 0}
+.aw-gate p {color:var(--muted);margin:.4rem 0 1.1rem}
+.aw-login,.aw-new {display:grid;gap:.8rem}
+.aw-new p {margin:-.3rem 0 0;font-size:.8rem}
+.aw-new fieldset {border:1px solid var(--border);border-radius:.45rem;display:flex;align-items:center;gap:1.5rem}
+.aw-new fieldset label {display:flex;align-items:center;gap:.35rem}
+.aw-new input[type=radio] {min-height:24px}
+.aw-login .aw-key-warning,.aw-login .aw-clear-warning {border-inline-start:3px solid var(--accent);padding:.5rem .85rem;margin:0;background:var(--panel);font-size:.9rem}
+.aw-login button[type=submit],.aw-notebook .aw-save:not(:disabled) {background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.aw-work {flex:1;display:grid;grid-template-columns:clamp(13rem,23vw,21rem) minmax(0,1fr);min-width:0}
+.aw-work aside {background:var(--panel);border-inline-end:1px solid var(--border);padding:1rem;display:flex;flex-direction:column;gap:.8rem;min-width:0}
+.aw-vault {display:grid;border-bottom:1px solid var(--border);padding-bottom:.8rem;overflow-wrap:anywhere}
+.aw-vault span,.aw-library-empty,.aw-empty p {font-size:.84rem;color:var(--muted)}
+.aw-work aside h2 {font-size:1rem;margin:0}
+.aw-work nav ul {padding:0;margin:0;list-style:none}
+.aw-work nav button {display:block;width:100%;border:0;background:transparent;text-align:start;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.aw-work nav button::before {content:'▤';color:var(--muted);margin-inline-end:.65em}
+.aw-work nav button[aria-current],.aw-work nav button:hover {background:var(--selected)}
+.aw-work nav {max-height:42dvh;overflow-y:auto}
+.aw-library-empty {margin:0}.aw-library-empty:empty {display:none}
+.aw-create {display:grid;gap:.5rem;margin-top:auto;border-top:1px solid var(--border);padding-top:1rem}
+.aw-desk {display:flex;flex-direction:column;min-width:0}
+.aw-tab-bar,.aw-strip,.note-tab-group {display:flex;align-items:stretch}
+.aw-tab-bar {background:var(--panel);border-bottom:1px solid var(--border);overflow-x:auto;min-width:0}
+.aw-strip,.aw-notebook .aw-add {flex:none}
+.aw-tab-bar button {border:0;border-radius:0;background:transparent;min-height:44px}
+.note-tab-group {border-inline-end:1px solid var(--border)}
+.note-tab-group:has([aria-selected=true]) {background:var(--surface);box-shadow:inset 0 -3px var(--accent)}
+.aw-tab-bar [role=tab] {max-width:16rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-tab-group.aw-dirty [role=tab]::before {content:'';display:inline-block;width:.45em;height:.45em;border-radius:50%;background:var(--accent);margin-inline-end:.4em}
+.aw-notebook .aw-add,.aw-notebook .aw-tab-close {min-width:44px}
+.aw-panels,.aw-empty {width:min(100%,58rem);margin-inline:auto}
+.aw-empty,.aw-panels article {padding:clamp(1rem,4vw,3.8rem)}
+.aw-empty h2,.aw-panels h2 {margin:.3rem 0 1rem;font-size:clamp(1.45rem,3vw,2.3rem);letter-spacing:-.035em;overflow-wrap:anywhere}
+.aw-panels textarea {display:block;width:100%;min-height:42dvh;resize:vertical;font:1rem/1.65 ui-monospace,monospace;font-weight:400;background:var(--surface);color:var(--text);caret-color:currentColor;padding:1rem}
+.aw-tools {display:flex;align-items:center;gap:.6rem;justify-content:space-between;order:-1;padding:.55rem 1rem;border-bottom:1px solid var(--border)}
+.aw-tab-bar {order:-2}
 .aw-notebook .ardoisix-note-picker-panel {inset-inline:0 auto}
-.aw-notebook [role=status] {min-height:1.5em}
-@media(max-width:40rem) {.aw-work {grid-template-columns:1fr}.aw-gate {margin:1rem auto}}
+.aw-mobile-bar {display:none}
+@media (max-width:44rem) {
+ .aw-work {display:flex;flex-direction:column}
+ .aw-mobile-bar {display:block;background:var(--panel);padding:.35rem .7rem}
+ .aw-mobile-bar button {width:100%;text-align:start}
+ .aw-work aside {display:none;border-inline-end:0;border-bottom:1px solid var(--border)}
+ .aw-work.aw-show-library aside {display:flex}
+ .aw-work.aw-show-library .aw-desk {display:none}
+ .aw-work nav {max-height:30dvh}
+ .aw-notebook button,.aw-notebook select,.aw-notebook input:not([type=radio]) {min-height:44px}
+ .aw-top a {font-size:.85rem}
+ .aw-tools {padding:.45rem .7rem}
+}
+.aw-current-name {padding-inline-start:.65rem;border-inline-start:1px solid var(--border);font-weight:550;overflow-wrap:anywhere}
+.aw-brand {min-width:0}
