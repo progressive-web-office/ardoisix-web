@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+:root {color-scheme:light dark}
+body {margin:0;background:Canvas;color:CanvasText}
+.aw-notebook {--border:color-mix(in srgb, CanvasText 24%, Canvas);--muted:color-mix(in srgb, CanvasText 70%, Canvas);font:1rem/1.5 system-ui,sans-serif;max-width:70rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+.aw-notebook [hidden] {display:none}
+.aw-notebook header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);margin-bottom:1.75rem}
+.aw-notebook h1 {font-size:1.65rem;letter-spacing:-.03em}
+.aw-notebook h2 {margin-top:0;font-size:1.25rem}
+.aw-notebook form,.aw-notebook aside,.aw-notebook article {display:grid;align-content:start;gap:1rem}
+.aw-gate {max-width:32rem;margin:3rem auto}
+.aw-work {display:grid;grid-template-columns:minmax(12rem,17rem) minmax(0,1fr);gap:clamp(1rem,4vw,3rem)}
+.aw-notebook label {display:grid;gap:.3rem}
+.aw-notebook input,.aw-notebook textarea,.aw-notebook button {box-sizing:border-box;font:inherit;color:inherit;padding:.5rem .75rem;border-radius:.4rem;border:1px solid var(--border);background:Canvas;min-height:44px}
+.aw-notebook button {cursor:pointer;background:color-mix(in srgb,#92a8b9 18%,Canvas)}
+.aw-notebook button:disabled {opacity:.55}
+.aw-notebook textarea {width:100%;min-height:45vh;resize:vertical;font-family:ui-monospace,monospace}
+.aw-notebook input {width:100%}
+.aw-notebook :focus-visible {outline:2px solid Highlight;outline-offset:2px}
+.aw-notebook .ardoisix-note-picker-panel {inset-inline:0 auto}
+.aw-notebook [role=status] {min-height:1.5em}
+@media(max-width:40rem) {.aw-work {grid-template-columns:1fr}.aw-gate {margin:1rem auto}}
