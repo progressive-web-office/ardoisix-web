@@ -17,12 +17,18 @@ export function planStartDocument(action,paths,{date=new Date(),settings=DEFAULT
 /** Create path and initial source together. An existing daily note may be reopened, never replaced. */
 export async function openStartDocument(shell,action,options) {
   const plan=planStartDocument(action,shell.notes(),options)
+  let path=plan.path
   if (plan.kind==='create') {
     const result=await shell.host.createDocument(plan.path,plan.source)
     if (result?.kind!=='created' && !(action==='dailyNote' && result?.kind==='exists'))
       throw new Error('Document creation refused')
     await shell.sync()
+    if (result.kind==='exists') {
+      // The other writer owns the spelling. Only open a matching catalogue entry.
+      path=shell.notes().find(candidate=>candidate.toLowerCase()===plan.path.toLowerCase())
+      if (!path) throw new Error('Existing daily note unavailable')
+    }
   }
-  if (!await shell.open(plan.path)) throw new Error('Document opening refused')
-  return plan.path
+  if (!await shell.open(path)) throw new Error('Document opening refused')
+  return path
 }
