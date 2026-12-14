@@ -9,7 +9,7 @@ export async function mountNotebook(root,{home}={}) {
   root.innerHTML=`
     <header class="aw-top"><div class="aw-brand"><span class="aw-mark" aria-hidden="true">▤</span><h1>Ardoisix</h1><span class="aw-stage">Expérimental</span></div></header>
     <section class="aw-gate"><h2>Mes coffres</h2>
-      <p>Les coffres web sont conservés dans ce navigateur. Effacer les données du site les efface aussi. Cette édition ne propose pas encore d’export.</p>
+      <p>Les coffres web sont conservés dans ce navigateur. Effacer les données du site les efface aussi. Vous pouvez exporter une copie des nouveaux coffres chiffrés au format .kdbx.</p>
       <form class="aw-login" hidden autocomplete="off">
         <label class="aw-existing">Coffre à ouvrir<select></select></label>
         <div class="aw-new"><label>Nom du coffre<input type="text" maxlength="100" placeholder="Nom du coffre"></label>
@@ -24,6 +24,14 @@ export async function mountNotebook(root,{home}={}) {
         <label class="aw-confirm">Confirmer le mot de passe<input type="password" autocomplete="new-password"></label>
         <button type="submit"></button><button type="button" class="aw-mode"></button>
       </form>
+      <details class="aw-transfer"><summary>Importer un coffre chiffré (.kdbx)</summary>
+        <form aria-label="Importer un coffre chiffré" autocomplete="off">
+          <label>Fichier .kdbx<input type="file" accept=".kdbx" required></label>
+          <label>Mot de passe du fichier<input type="password" autocomplete="off" required></label>
+          <label>Nom local (facultatif)<input maxlength="100" type="text"></label>
+          <p>Une copie sera ajoutée à ce navigateur. Si son nom existe déjà, donnez-lui un autre nom local.</p>
+          <button type="submit">Importer une copie</button>
+        </form></details>
     </section>
     <div class="aw-work" hidden></div>
     <p role="status" aria-live="polite"></p>
@@ -76,24 +84,47 @@ export async function mountNotebook(root,{home}={}) {
     change()
     if (create) name.focus()
   }
+  const importer=find('.aw-transfer form')
+  const gate=find('.aw-gate')
+  function enter(host) {
+    try {sessionStorage.setItem('ardoisix-web.selected',host.descriptor.id)} catch { /* optional preference */ }
+    status('')
+    login.reset()
+    importer.reset()
+    find('.aw-gate').remove()
+    const current=document.createElement('span')
+    current.className='aw-current-name'
+    current.textContent=host.descriptor.name
+    find('.aw-brand').append(current)
+    document.title=host.descriptor.name+' — Ardoisix (expérimental)'
+    openWorkspace(find('.aw-work'),host,status)
+  }
+  importer.onsubmit=async event=>{
+    event.preventDefault()
+    if (gate.inert) return
+    gate.inert=true
+    const [file,key,alias]=importer.querySelectorAll('input')
+    try { enter(await storage.importEncrypted(file.files[0],key.value,alias.value)) }
+    catch (error) {
+      const messages={
+        'wrong-password':'Mot de passe incorrect.',
+        'unsupported-profile':'Format incompatible. Choisissez un coffre Ardoisix notes/1.',
+        'name-taken':'Ce nom existe déjà. Indiquez un autre nom local pour importer une copie.',
+        'invalid-file':'Fichier illisible ou trop volumineux (16 Mio maximum).'
+      }
+      status(messages[error.code] ?? 'Importation refusée. Le coffre existant est conservé.')
+    } finally { gate.inert=false }
+  }
   render()
   login.onsubmit=async event=>{
     event.preventDefault()
-    if (login.inert) return
+    if (gate.inert) return
     if (create && kind()==='encrypted' && password.value!==confirm.value) {status('Les deux mots de passe diffèrent.');return}
-    login.inert=true
+    gate.inert=true
     try {
       const host=create?await storage.createVault(name.value,kind(),password.value):await storage.unlock(select.value,password.value)
-      try {sessionStorage.setItem('ardoisix-web.selected',host.descriptor.id)} catch { /* optional preference */ }
-      login.reset()
-      find('.aw-gate').remove()
-      const current=document.createElement('span')
-      current.className='aw-current-name'
-      current.textContent=host.descriptor.name
-      find('.aw-brand').append(current)
-      document.title=host.descriptor.name+' — Ardoisix (expérimental)'
-      openWorkspace(find('.aw-work'),host,status)
+      enter(host)
     } catch {status('Impossible d’ouvrir ou de créer le carnet. Vérifiez le nom du coffre, le mot de passe et le stockage du navigateur.')}
-    finally {login.inert=false}
+    finally {gate.inert=false}
   }
 }

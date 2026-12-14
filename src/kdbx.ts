@@ -63,3 +63,23 @@ export async function saveVault(db: Kdbx): Promise<Uint8Array> {
   setup();
   return new Uint8Array(await db.save());
 }
+
+/** Inspect the public KDBX header before invoking its key derivation or decompressor. */
+export function hasPortableHeader(bytes: Uint8Array): boolean {
+  try {
+    const header = kdbxweb.KdbxHeader.read(new kdbxweb.BinaryStream(bytes.slice().buffer as ArrayBuffer),
+      new kdbxweb.KdbxContext({kdbx:new kdbxweb.Kdbx()}));
+    const kdf = header.kdfParameters;
+    const id = kdf?.get('$UUID');
+    return header.versionMajor === 4 && header.versionMinor === 0 && header.compression === 0 &&
+      header.dataCipherUuid?.id === kdbxweb.Consts.CipherId.Aes &&
+      id instanceof ArrayBuffer && new kdbxweb.KdbxUuid(id).id === kdbxweb.Consts.KdfId.Argon2id &&
+      Number(kdf?.get('M')) === 64 * 1024 * 1024 && Number(kdf?.get('I')) === 3 &&
+      Number(kdf?.get('P')) === 2 && Number(kdf?.get('V')) === 19;
+  } catch { return false; }
+}
+
+/** Preserve Markdown whitespace through KDBX's XML serialisation. */
+export function protectedText(value: string): kdbxModule.ProtectedValue {
+  return kdbxweb.ProtectedValue.fromString(value);
+}

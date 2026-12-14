@@ -15,6 +15,7 @@ export function openWorkspace(work, host, status) {
       <form class="aw-create" autocomplete="off"><label>Nom de la nouvelle note<input required maxlength="200" spellcheck="false"></label>
         <button>Créer la note</button></form>
       <button class="aw-open-base">Ouvrir une vue .base</button>
+      <button class="aw-export" hidden>Exporter le coffre chiffré</button>
       <button class="aw-switch">Changer de coffre</button>
     </aside>
     <section class="aw-desk" aria-label="Éditeur">
@@ -33,8 +34,12 @@ export function openWorkspace(work, host, status) {
   work.hidden = false
   find('.aw-vault strong').textContent=host.descriptor.name
   find('.aw-vault span').textContent=host.descriptor.kind==='encrypted'?'Coffre chiffré':'Coffre non chiffré'
+  const hasDrafts=()=>find('.aw-create').inert || [...drafts.values()].some(entry=>{
+    const {dirty,pending}=entry.session.state()
+    return dirty || pending
+  })
   find('.aw-switch').onclick=()=>{
-    if (find('.aw-create').inert || [...drafts.values()].some(e=>e.session.state().pending || e.session.state().dirty)) {
+    if (hasDrafts()) {
       status('Enregistrez chaque brouillon ou fermez son onglet avant de changer de coffre.')
       return
     }
@@ -42,6 +47,29 @@ export function openWorkspace(work, host, status) {
   }
 
   find('.aw-open-base').onclick=()=>openBaseView(work,host,open)
+  const exportButton=find('.aw-export')
+  exportButton.hidden=host.descriptor.kind!=='encrypted'
+  exportButton.onclick=async()=>{
+    if (hasDrafts()) {
+      status('Enregistrez chaque brouillon avant d’exporter le coffre.')
+      return
+    }
+    exportButton.disabled=true
+    try {
+      const bytes=await host.exportEncrypted()
+      if (hasDrafts()) { status('Enregistrez chaque brouillon avant d’exporter le coffre.'); return }
+      const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
+      const link=document.createElement('a')
+      link.href=url
+      link.download=host.descriptor.name.replace(/[/\\:*?"<>|]/g,'_')+'.kdbx'
+      work.append(link); link.click(); link.remove()
+      setTimeout(()=>URL.revokeObjectURL(url),60_000)
+      status('Copie chiffrée prête au téléchargement.')
+    } catch (error) {
+      status(error.code==='unsupported-profile'?'Ce coffre utilise un ancien format. L’échange requiert un nouveau coffre chiffré.':'Exportation du coffre impossible.')
+    } finally {exportButton.disabled=false}
+  }
+
   const tabs = mountNoteTabs(find('.aw-strip'), {select,close})
   const picker = createNotePicker({
     id:'note-picker', none:'Choisir une note', value:()=>drafts.get(active)?.path ?? '',
