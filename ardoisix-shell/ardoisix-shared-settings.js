@@ -97,7 +97,7 @@ function themePreview(theme) {
   return preview
 }
 
-export function createSettingsWindow({context, read, write, run, inline = {}, views = {}, ribbonItems = () => [], exportTheme: saveTheme = async () => 'unsupported', accent = () => null, listFolders = async () => [], apple = false, includeRow = () => true, themes = THEMES}) {
+export function createSettingsWindow({context, read, write, run, inline = {}, views = {}, ribbonItems = () => [], exportTheme: saveTheme = async () => 'unsupported', accent = () => null, listFolders = async () => [], apple = false, includeRow = () => true, themes = THEMES, shortcutText = key => shortcutLabel(key, apple)}) {
   let dialog, nav, content, search, status, current = 'general', origin
   const lifetime = new AbortController()
   const backdrop = element('div', {className: 'ardoisix-settings-backdrop'})
@@ -422,7 +422,7 @@ export function createSettingsWindow({context, read, write, run, inline = {}, vi
     } else if (row.type === 'info') {
       control.append(element('output', {id, textContent: row.value(context)}))
     } else if (row.type === 'shortcut') {
-      control.append(element('kbd', {id, textContent: shortcutLabel(row.key, apple)}))
+      control.append(element('kbd', {id, textContent: shortcutText(row.key)}))
     } else if (row.type === 'action') {
       const button = element('button', {type: 'button', id, textContent: row.button, className: row.warning ? 'warning' : ''})
       button.addEventListener('click', async () => {

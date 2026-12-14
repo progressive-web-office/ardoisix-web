@@ -4,16 +4,11 @@
   grid-template-rows:minmax(0,1fr);
 }
 #mobile-areas {display:none}
-.library.library-controlled {grid-template-columns:46px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-.library-nav {grid-area:1/1/3/2;flex-direction:column;align-items:center;justify-content:flex-start;flex-wrap:nowrap;padding:.35rem 0;border:0;border-inline-end:1px solid var(--border)}
-.library-scroll {grid-area:1/2;padding:1.15rem .65rem}
-.library-footer {grid-area:2/2;flex-wrap:nowrap;padding:.15rem}
 .library-controlled .library-nav button {min-width:40px}
 .library-scroll h1 {font-size:1.13rem;letter-spacing:-.02em;overflow-wrap:anywhere}
 .library-scroll .scope {margin-bottom:1.3rem}
 #library-panel-explorer .library-search-tools {display:none}
 body:not([data-style="coast"]) {--border:light-dark(#c7cfd5,#414950);--bg:light-dark(#fafbfc,#202428);--surface:light-dark(#f2f4f6,#292e33)}
-body:not([data-style="coast"]) .library-nav [aria-selected=true] {box-shadow:inset 2px 0 var(--slate-mark)}
 .deskbar {gap:.24rem;padding:.3rem .6rem;font-size:.81rem}
 .deskbar #path {font-weight:550}
 #note-modes {gap:0}
