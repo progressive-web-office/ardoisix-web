@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Ephemeral WebAssembly adapter. One same-origin worker owns one instance per query.
+#![deny(unsafe_op_in_unsafe_fn)]
+use ardoisix_bases::{parse_base, run, Date, NoteFile, Query, Vault};
+use serde::Deserialize;
+use std::cell::RefCell;
+
+const MAX_REQUEST: usize = 2 * 1024 * 1024;
+thread_local! { static BUFFER: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) }; }
+
+#[derive(Deserialize)]
+struct Note {
+    path: String,
+    source: String,
+}
+
+#[derive(Deserialize)]
+struct Input {
+    definition: String,
+    notes: Vec<Note>,
+    now: i64,
+}
+
+fn select_notes(request: &[u8]) -> Result<Vec<u8>, ()> {
+    let input: Input = serde_json::from_slice(request).map_err(|_| ())?;
+    if input.definition.len() > 65_536 || input.notes.len() > 256 {
+        return Err(());
+    }
+    let base = parse_base(&input.definition).map_err(|_| ())?;
+    let vault = Vault::new(
+        input
+            .notes
+            .iter()
+            .map(|n| NoteFile::markdown(&n.path, &n.source))
+            .collect(),
+    );
+    let mut query = Query::new(Date::new(input.now, true).ok_or(())?);
+    query.steps = 200_000;
+    let result = run(&base, &vault, &query);
+    if !result.problems.is_empty() {
+        return Err(());
+    }
+    let paths: Vec<_> = result
+        .groups
+        .into_iter()
+        .flat_map(|group| group.rows.into_iter().map(|row| row.path))
+        .collect();
+    serde_json::to_vec(&paths).map_err(|_| ())
+}
+
+/// Reserve the input buffer before copying bytes from JS. Zero signals refusal.
+#[unsafe(no_mangle)]
+pub extern "C" fn reserve_input(len: usize) -> usize {
+    if len == 0 || len > MAX_REQUEST {
+        return 0;
+    }
+    BUFFER.with(|buf| {
+        let mut bytes = buf.borrow_mut();
+        bytes.resize(len, 0);
+        bytes.as_mut_ptr() as usize
+    })
+}
+
+/// Replace the input buffer with JSON paths. Zero signals invalid input.
+#[unsafe(no_mangle)]
+pub extern "C" fn select_paths() -> usize {
+    BUFFER.with(|buf| {
+        let mut bytes = buf.borrow_mut();
+        match select_notes(&bytes) {
+            Ok(paths) => {
+                *bytes = paths;
+                bytes.len()
+            }
+            Err(()) => {
+                bytes.clear();
+                0
+            }
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn output_ptr() -> usize {
+    BUFFER.with(|buf| buf.borrow().as_ptr() as usize)
+}

@@ -11,3 +11,7 @@ This release contains selected client-side components and a browser host. The fo
 All three source components are AGPL-3.0-or-later. The browser storage adapter, notebook entry point and acceptance checks were written for this repository. No native bridge, update configuration or user notebooks are distributed.
 
 The runtime dependencies are kdbxweb 2.1.1 and hash-wasm 4.12.0. Their notices and those of their runtime dependencies are under [LICENSES](LICENSES/). Exact dependency resolutions are in package-lock.json.
+
+## Base views in version 0.3
+
+The browser uses the AGPL-3.0-or-later [Ardoisix base engine](https://github.com/progressive-web-office/ardoisix-core/tree/7cf830af2af4e870a86eb06e99dfc144a3bb86ce/crates/ardoisix-bases) by Sébastien Celles. The adapter in crates/base-view pins its package and all Rust dependencies. Its input, result projection and worker lifecycle are specific to the browser. The compiled module was built with Rust 1.97.1 targeting wasm32-unknown-unknown. Rebuild with `crates/base-view/build.sh` using this toolchain and the target installed. The SHA-256 of src/base-view.wasm is `b2c887cc2fffc3ed490f4f6a96e24c7385f821be3d1a63d684b8ab380d5b47e9`. Rust dependency and standard-library notices accompany the binary in LICENSES/ardoisix-bases-wasm.txt.
