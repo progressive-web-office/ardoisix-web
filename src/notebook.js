@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {vaultUsername,offerVaultCredential} from './vault-credentials.js'
 import {connect} from './storage.js'
 import {openWorkspace} from './workspace.js'
 import './picker.css'
@@ -8,11 +9,11 @@ export async function mountNotebook(root,{home}={}) {
   root.classList.add('aw-notebook')
   root.innerHTML=`
     <header class="aw-top"><div class="aw-brand"><span class="aw-mark" aria-hidden="true">▤</span><h1>Ardoisix</h1><span class="aw-stage">Expérimental</span></div></header>
-    <section class="aw-gate"><h2>Mes coffres</h2>
+    <section class="aw-gate" inert><h2>Mes coffres</h2>
       <p>Les coffres web sont conservés dans ce navigateur. Effacer les données du site les efface aussi. Vous pouvez exporter une copie des nouveaux coffres chiffrés au format .kdbx.</p>
-      <form class="aw-login" hidden autocomplete="off">
+      <form class="aw-login" hidden method="post">
         <label class="aw-existing">Coffre à ouvrir<select></select></label>
-        <div class="aw-new"><label>Nom du coffre<input type="text" maxlength="100" placeholder="Nom du coffre"></label>
+        <div class="aw-new"><label>Nom du coffre<input type="text" maxlength="100" autocomplete="off" placeholder="Nom du coffre"></label>
           <p>Le nom du coffre reste visible avant son ouverture.</p>
           <fieldset><legend>Stockage des notes</legend>
             <label><input type="radio" name="protection" value="clear" checked>Non chiffré</label>
@@ -20,8 +21,9 @@ export async function mountNotebook(root,{home}={}) {
           </fieldset></div>
         <p class="aw-clear-warning" hidden>Les titres et le texte de ce coffre seront stockés en clair sur cet appareil.</p>
         <p class="aw-key-warning" hidden>Gardez votre mot de passe : il sera indispensable à chaque réouverture. En cas de perte, vos notes chiffrées seront irrécupérables.</p>
-        <label class="aw-password">Mot de passe<input type="password"></label>
-        <label class="aw-confirm">Confirmer le mot de passe<input type="password" autocomplete="new-password"></label>
+        <label class="aw-identity">Identifiant du coffre<input type="text" id="vault-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label class="aw-password">Mot de passe<input id="vault-password" name="password" type="password"></label>
+        <label class="aw-confirm">Confirmer le mot de passe<input name="confirm-password" id="vault-confirm-password" type="password" autocomplete="new-password"></label>
         <button type="submit"></button><button type="button" class="aw-mode"></button>
       </form>
       <details class="aw-transfer"><summary>Importer un coffre chiffré (.kdbx)</summary>
@@ -45,6 +47,8 @@ export async function mountNotebook(root,{home}={}) {
     find('header').append(back)
   }
   const login=find('.aw-login'), select=find('select'), name=find('.aw-new input[type=text]')
+  const username=find('#vault-username')
+  let newId=crypto.randomUUID()
   const password=find('.aw-password input'), confirm=find('.aw-confirm input')
   let storage,vaults
   try {storage=await connect(); vaults=await storage.listVaults()}
@@ -58,6 +62,12 @@ export async function mountNotebook(root,{home}={}) {
   const kind=()=>create?login.elements.protection.value:vaults.find(v=>v.id===select.value)?.kind
   function render() {
     const encrypted=kind()==='encrypted'
+    const selected=vaults.find(v=>v.id===select.value)
+    username.parentElement.hidden=!encrypted
+    username.disabled=!encrypted
+    username.readOnly=create
+    username.required=encrypted
+    username.value=!encrypted ? '' : create ? newUsername() : vaultUsername(selected)
     find('.aw-existing').hidden=create
     find('.aw-new').hidden=!create
     name.required=create
@@ -75,23 +85,43 @@ export async function mountNotebook(root,{home}={}) {
     find('button[type=submit]').textContent=create?'Créer le carnet':'Ouvrir le carnet'
     login.hidden=false
   }
+  function newUsername() {
+    const title=name.value.trim().normalize('NFC')
+    return title ? vaultUsername({name:title,credentialId:newId}) : ''
+  }
+  name.oninput=()=>{if (create && kind()==='encrypted') username.value=newUsername()}
+  function matchingVault(value) {
+    const exact=vaults.find(v=>v.kind==='encrypted' && vaultUsername(v)===value)
+    if (exact) return exact
+    // A manager may know the UUID from another device before this browser's
+    // old catalogue does. Verify the complete identity again after decryption.
+    return vaults.find(v=>v.kind==='encrypted' && !v.credentialId &&
+      value.startsWith(v.name+' (') && /^\([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\)$/.test(value.slice(v.name.length+1)))
+  }
+  username.oninput=()=>{
+    if (create) return
+    const vault=matchingVault(username.value)
+    if (vault) select.value=vault.id
+  }
   function change() {password.value=confirm.value='';status('');render()}
   select.onchange=change
   find('fieldset').onchange=change
   find('.aw-mode').onclick=()=>{
     create=!create
-    if (create) {name.value=''; login.elements.protection.value='clear'}
+    if (create) {newId=crypto.randomUUID(); name.value=''; login.elements.protection.value='clear'}
     change()
     if (create) name.focus()
   }
   const importer=find('.aw-transfer form')
   const gate=find('.aw-gate')
-  function enter(host) {
+  function enter(host,secret) {
     try {sessionStorage.setItem('ardoisix-web.selected',host.descriptor.id)} catch { /* optional preference */ }
     status('')
-    login.reset()
-    importer.reset()
-    find('.aw-gate').remove()
+    if (host.descriptor.kind==='encrypted') {
+      username.value=vaultUsername(host.descriptor)
+      void offerVaultCredential(host.descriptor,secret)
+    }
+    gate.remove()
     const current=document.createElement('span')
     current.className='aw-current-name'
     current.textContent=host.descriptor.name
@@ -104,7 +134,7 @@ export async function mountNotebook(root,{home}={}) {
     if (gate.inert) return
     gate.inert=true
     const [file,key,alias]=importer.querySelectorAll('input')
-    try { enter(await storage.importEncrypted(file.files[0],key.value,alias.value)) }
+    try { const secret=key.value; enter(await storage.importEncrypted(file.files[0],secret,alias.value),secret) }
     catch (error) {
       const messages={
         'wrong-password':'Mot de passe incorrect.',
@@ -116,14 +146,27 @@ export async function mountNotebook(root,{home}={}) {
     } finally { gate.inert=false }
   }
   render()
+  gate.inert=false
   login.onsubmit=async event=>{
     event.preventDefault()
     if (gate.inert) return
     if (create && kind()==='encrypted' && password.value!==confirm.value) {status('Les deux mots de passe diffèrent.');return}
     gate.inert=true
     try {
-      const host=create?await storage.createVault(name.value,kind(),password.value):await storage.unlock(select.value,password.value)
-      enter(host)
+      const secret=password.value
+      let host
+      if (create) host=await storage.createVault(name.value,kind(),secret,newId)
+      else {
+        if (kind()==='encrypted') {
+          const loginId=username.value
+          const vault=matchingVault(loginId)
+          if (!vault) throw new Error('Unknown vault')
+          host=await storage.unlock(vault.id,secret)
+          if (loginId!==vaultUsername(host.descriptor) && (vault.credentialId || loginId!==vault.name))
+            throw new Error('Vault identity does not match')
+        } else host=await storage.unlock(select.value,'')
+      }
+      enter(host,secret)
     } catch {status('Impossible d’ouvrir ou de créer le carnet. Vérifiez le nom du coffre, le mot de passe et le stockage du navigateur.')}
     finally {gate.inert=false}
   }

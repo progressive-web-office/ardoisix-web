@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import {openVault} from './kdbx.ts'
+import {openVault,rootId,setNewRootId} from './kdbx.ts'
 import {encryptedModel} from './kdbx-notes.js'
 import {createPortableDatabase, openPortableDatabase, PORTABLE_LIMIT, PortableError} from './portable.js'
 import {fold} from './fold.mjs'
@@ -62,16 +62,42 @@ export async function connect() {
     })
   }
 
+  // Older catalogues only know the storage key. Learn the root UUID after
+  // a successful unlock without rewriting the encrypted file.
+  async function rememberRoot(descriptor, uuid) {
+    const tx=db.transaction('notebook','readwrite')
+    const table=tx.objectStore('notebook')
+    const done=new Promise((resolve,reject)=>{
+      tx.oncomplete=resolve
+      tx.onabort=()=>reject(tx.error)
+    })
+    const all=await catalogue(table)
+    table.put(all.map(v=>v.id===descriptor.id ? {...v,credentialId:uuid} : v),'catalogue')
+    await done
+  }
+
   async function session(descriptor, password, create, imported) {
     const {id,kind}=descriptor
     const encrypted=kind==='encrypted'
     async function decode(row) {
       if (!row) throw new Error('Vault missing')
-      return encrypted ? encryptedModel(await openVault(row.bytes,password)) : clearModel(row.records)
+      if (!encrypted) return clearModel(row.records)
+      const db=await openVault(row.bytes,password)
+      if (!descriptor.credentialId) {
+        const uuid=rootId(db)
+        await rememberRoot(descriptor,uuid)
+        descriptor={...descriptor,credentialId:uuid}
+      }
+      return encryptedModel(db)
     }
     let snapshot
     if (create) {
-      snapshot=imported ? encryptedModel(imported.db) : encrypted ? encryptedModel(await createPortableDatabase(descriptor.name,password)) : clearModel([])
+      if (encrypted) {
+        const db=imported?.db ?? await createPortableDatabase(descriptor.name,password)
+        if (!imported) setNewRootId(db,descriptor.credentialId)
+        descriptor={...descriptor,credentialId:rootId(db)}
+        snapshot=encryptedModel(db)
+      } else snapshot=clearModel([])
       const data=imported ? {bytes:imported.bytes} : await snapshot.encode()
       if (!await commit(id,undefined,data,descriptor)) throw new PortableError('name-taken')
     } else snapshot=await decode(await read(store().get(id)))
@@ -129,13 +155,13 @@ export async function connect() {
   }
   return {
     listVaults:()=>catalogue(store()),
-    async createVault(name,kind,password) {
+    async createVault(name,kind,password,credentialId=crypto.randomUUID()) {
       name=name.trim().normalize('NFC')
       if (!name || name.length>100 || /\p{Cc}/u.test(name) || !['encrypted','clear'].includes(kind)) throw new Error('Invalid vault')
       if (kind==='encrypted' && (!password || password.length<10)) throw new Error('Password required')
       const first=kind==='encrypted' && !(await catalogue(store())).length
       const id=first ? original.id : crypto.randomUUID()
-      return session({id,name,kind},password,true)
+      return session(kind==='encrypted' ? {id,name,kind,credentialId} : {id,name,kind},password,true)
     },
     async importEncrypted(file,password,alias) {
       if (!file || file.size>PORTABLE_LIMIT) throw new PortableError('invalid-file')
