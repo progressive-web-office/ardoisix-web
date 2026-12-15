@@ -54,6 +54,7 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
       canMutateNote(id) {requireCurrent();return /\.md$/i.test(vault.read(id).path ?? '')},
       renameNote(args) {requireCurrent();return vault.renameNote(args)}
     }),
+    ...(vault.deleteDrawingFile && {deleteDrawingFile(args) {requireCurrent();return vault.deleteDrawingFile(args,()=>current && container.isConnected)}}),
     ...(vault.createDrawingFile && {createDrawingFile(path,source,origin) {requireCurrent();return vault.createDrawingFile(path,source,origin)}}),
     write(update) {requireCurrent();return vault.write(update)}
   }

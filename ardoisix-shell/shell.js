@@ -434,6 +434,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     const actions=['open','right','copy']
     if (await host.canMutateNote?.(id))
       for (const [action,method] of Object.entries(fileMethods)) if (typeof host[method]==='function') actions.push(action)
+    if (/\.(svg|inkml)$/i.test(path) && host.deleteDrawingFile && !actions.includes('delete')) actions.push('delete')
     return {ok:true,token:{noteId:id,baseRevision:note.revision},actions}
   }
   async function runFile(action,path,token,name) {
@@ -462,7 +463,9 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
         }
       }
       if (action==='rename') args.name=name
-      const result=await host[fileMethods[action]](args)
+      const drawingDeletion=action==='delete' && /\.(svg|inkml)$/i.test(path) && host.deleteDrawingFile
+      if (drawingDeletion && entry) return {ok:false,message:'Fermez l’onglet du dessin avant de supprimer son fichier.'}
+      const result=await host[drawingDeletion?'deleteDrawingFile':fileMethods[action]](args)
       const success={duplicate:'created',rename:'renamed',delete:'deleted'}
       if (result?.kind!==success[action]) {
         const reason={conflict:'Version modifiée. Rouvrez le menu.',exists:'Ce nom existe déjà.',invalid:'Nom de note invalide.'}

@@ -1,0 +1,14 @@
+/* SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+dialog.ardoisix-drawing-actions[open] {
+  position:fixed; inset:auto; margin:0; z-index:1000; box-sizing:border-box;
+  display:flex; flex-wrap:wrap; gap:.35rem; align-items:center;
+  width:max-content; max-width:min(38rem,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto;
+  padding:.55rem; background:var(--surface,Canvas); color:var(--text,CanvasText);
+  border:1px solid var(--border,GrayText); border-radius:8px; box-shadow:0 6px 20px #0003;
+}
+.ardoisix-drawing-actions::backdrop {background:transparent}
+.ardoisix-drawing-actions span {max-width:16rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted,inherit)}
+.ardoisix-drawing-actions button {color:inherit; background:transparent; font:inherit; padding:.25rem .55rem; border:1px solid var(--border,GrayText); border-radius:6px; cursor:pointer}
+.ardoisix-drawing-actions :focus-visible {outline:2px solid var(--accent,#92a8b9); outline-offset:1px}
+@media (pointer:coarse) {.ardoisix-drawing-actions button {min-height:44px}}
