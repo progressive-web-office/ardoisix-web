@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {mountPhone} from './ardoisix-phone.js'
 import {mountRibbon} from './ardoisix-shared-ribbon.js'
 import {openStartDocument} from './ardoisix-start-documents.mjs'
 import {DEVICE_DEFAULTS,VAULT_DEFAULTS} from './ardoisix-settings-core.mjs'
@@ -56,7 +57,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     void openPalette(document.body,commands.filter(command=>command.id!=='commandPalette' && (command.id!=='saveNote' || !document.getElementById('save').disabled)),{label:'Palette de commandes',placeholder:'Rechercher une commande…'})
   }
   const run=id=>commands.find(command=>command.id===id)?.run()
-  const commonPrefs=new Set(['ribbon','ribbonLayout','ribbonHidden',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
+  const commonPrefs=new Set(['ribbon','ribbonLayout','ribbonHidden','backlinksInNote',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
   const read=row=>commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
   const visible = new Set(['version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
   const settings = createSettingsWindow({
@@ -76,7 +77,8 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
         if (row.id.startsWith('ribbon')) {
           ribbon.setVisible(read({id:'ribbon'}));ribbon.render()
           document.body.classList.toggle('ardoisix-ribbon-hidden',!read({id:'ribbon'}))
-        } else document.dispatchEvent(new CustomEvent('ardoisix:settings'))
+        } else if (row.id==='backlinksInNote') panel.refresh()
+        else document.dispatchEvent(new CustomEvent('ardoisix:settings'))
         return true
       }
       if (!editable.has(row.id)) return false
@@ -99,6 +101,15 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
   const ribbon=mountRibbon({notebook:document.getElementById('notebook'),kind:vault.protection,apple,dock,
     arrangement:()=>({layout:read({id:'ribbonLayout'}),hidden:read({id:'ribbonHidden'})}),
     supports:id=>available.has(id),openCommands:palette,openSettings:()=>settings.open(),run,click})
+  if (shell.host.openVaultActions) {
+    const actions=document.createElement('button')
+    actions.type='button'
+    actions.className='ardoisix-ribbon-button browser-vault-menu'
+    actions.textContent='Actions du coffre'
+    actions.onclick=()=>shell.host.openVaultActions()
+    ribbon.element.lastElementChild.append(actions)
+  }
+  mountPhone({sides:{isOpen:side=>dock.layout()[side].open,setOpen:dock.setOpen}})
   const button = document.createElement('button')
   button.type='button'
   button.className='ardoisix-commands'

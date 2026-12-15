@@ -37,3 +37,7 @@ in a native application. The PWO embed and its compiled assets are supplied
 and pinned separately by the consuming application. Run
 `python3 scripts/shared-ui-manifest.py --check` to detect changed, missing and
 new files. Omit `--check` to regenerate the inventories for a release.
+
+The phone controller in `ardoisix-shell/ardoisix-phone.js` comes from Ardoisix native revision `1202fea23e605d91087757e881aded5fb1a66ab8`. Its stylesheet contains the Phone layout section of that revision's workbench CSS. Both are included in the shared source checksum manifest. Browser-specific side-panel selection and vault navigation live in the browser adapters.
+
+The note-footer renderer, link highlighting model and note-footer CSS also come from that native revision. The renderer accepts an active pane lookup and can release its timers and listeners on unmount. The browser adapter supplies contexts from the unlocked notebook and resolves incoming links through PWO.

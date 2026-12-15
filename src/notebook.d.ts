@@ -1,6 +1,7 @@
 export interface WorkspaceNote {noteId:string; path:string}
 export interface WorkspaceHost {
   list(): WorkspaceNote[]
+  openVaultActions?(): void
   documentKinds?: string[]
   createDocument?(path:string,source:string): Promise<{kind:string;noteId?:string;path?:string;revision?:string}>
   queryBase?(definition:string,options:{view?:string;path?:string}):Promise<unknown>
@@ -13,6 +14,7 @@ export interface WorkspacePane {
   prepareLeave(): Promise<{ok:boolean;message?:string}>
   dispose(): void
   handleShortcut?(event: KeyboardEvent): boolean
+  currentNote?(): string|undefined
   openNote?(path:string): Promise<unknown>
 }
 export type MountWorkspace=(container:HTMLElement,options:{host:WorkspaceHost;name:string;protection:'clear'|'encrypted'})=>Promise<WorkspacePane>

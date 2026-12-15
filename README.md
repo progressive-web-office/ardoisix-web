@@ -80,3 +80,7 @@ The web integration selects French within the child editor without changing the 
 - **WEB-011 (Must).** When a trusted launcher lists browser vaults, the module shall expose only their local identifiers, display names and protection types. Selecting a vault by identifier shall open a clear vault or select the encrypted vault for password entry.
 
 - **WEB-012 (Must).** When a vault is open, the browser notebook shall mount the shared Ardoisix dock, start page, settings and About surfaces in the editor document. Panels can move between sides and groups, and separators support pointer and keyboard resizing. The PWO integration exercises the shared controls with clear and encrypted browser vaults.
+
+On phones up to 700 CSS pixels wide, the shared notebook shows the active note, its editing modes, a tab counter and a floating menu. The menu exposes the side panels and vault actions. Return from the simple editor after saving drafts to reopen the same note in the shared editor.
+
+The visual and reading views show incoming links under the note when enabled in editor settings. Incoming links reuse the PWO note index (one context per citing note). Opening unlinked mentions searches saved Markdown for the note name and aliases and displays up to five lines from each of up to 500 other notes. Both views use the host's granted indexable notes.

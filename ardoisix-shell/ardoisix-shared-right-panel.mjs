@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Sébastien Celles
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {mountNoteBacklinks} from './ardoisix-note-backlinks.js'
 import {mountCalendar} from './ardoisix-calendar.js'
 import {mountVaultPanels} from './ardoisix-vault-panels.js'
 import {createPanelScope} from './ardoisix-panel-scope.mjs'
 import {notebookSnapshot} from './discovery.js'
 
 /** Only a writable notes host can create daily notes. Keep every panel scoped to this notebook. */
-export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySettings,saveDaily,say=()=>{}}) {
+export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySettings,saveDaily,backlinksInNote=()=>true,say=()=>{}}) {
   if (!(container instanceof HTMLElement) || !shell?.host || typeof shell.notes !== 'function' || typeof shell.current !== 'function' || typeof shell.open !== 'function' || typeof isCurrent !== 'function') throw new TypeError('Invalid right-panel host')
   // The original shell owns this node and can still complete an old read. Detach it;
   // this panel performs its own generation-guarded read instead of moving that node.
@@ -19,24 +20,49 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   let alive=true, panels, lastPath, request=0
   const valid=()=>{try{return alive && isCurrent()===true}catch{return false}}
   const current=()=>valid() ? shell.current() : null
-  const scopedBacklinks=typeof shell.host.listIndexable==='function' ? async (path,{signal})=>{
+  async function snapshotFor(signal) {
     const host=shell.host
     const allowed=()=>valid() && !signal.aborted
     const listed=await host.list();if(!allowed())return null
     const guarded={listIndexable:async()=>{const ids=await host.listIndexable();return allowed()?ids:[]},
       read:async id=>{if(!allowed())return {kind:'refused'};const note=await host.read(id);return allowed()?note:{kind:'refused'}}}
-    const snapshot=await notebookSnapshot(guarded,new Map(listed.map(({path,noteId})=>[path,noteId])))
-    if(!allowed())return null
-    const found=await snapshot.backlinks(path);if(!allowed())return null
+    return notebookSnapshot(guarded,new Map(listed.map(({path,noteId})=>[path,noteId])),{signal})
+  }
+  const scopedBacklinks=typeof shell.host.listIndexable==='function' ? async (path,{signal})=>{
+    const snapshot=await snapshotFor(signal)
+    if (!snapshot || signal.aborted) return null
+    const found=await snapshot.backlinks(path)
+    if (!valid() || signal.aborted) return null
     return found.map(item=>({path:item.from,contexts:[item.context]}))
   } : undefined
   const scope=createPanelScope({graph,backlinks:scopedBacklinks,current,open:path=>shell.open(path),isCurrent:valid,clear:()=>{
     body.replaceChildren();panels?.outgoing.querySelectorAll('.ardoisix-vault-status, .ardoisix-vault-body').forEach(node=>node.replaceChildren())
   }})
+  let incomingRead, mentionsRead
+  const inline=mountNoteBacklinks({
+    current,enabled:()=>valid() && Boolean(scopedBacklinks) && backlinksInNote(),
+    viewFor:path=>Array.from(container.querySelectorAll('.note-pane[data-note-path]')).find(node=>node.dataset.notePath===path),
+    open:path=>scope.open(path),
+    load:path=>current()===path && path===lastPath ? incomingRead : null,
+    mentions:async path=>{
+      mentionsRead?.abort()
+      const read=new AbortController()
+      mentionsRead=read
+      try {
+        const snapshot=await snapshotFor(read.signal)
+        if (!snapshot || read.signal.aborted || current()!==path) return null
+        const result=await snapshot.mentions(path)
+        return valid() && !read.signal.aborted && current()===path ? result : null
+      } catch {return null}
+    },
+  })
   async function drawIncoming(path) {
+    mentionsRead?.abort()
+    incomingRead=null
     const id=++request;lastPath=path;body.replaceChildren()
     if(!path || !scopedBacklinks)return
-    const found=await scope.backlinks(path)
+    incomingRead=scope.backlinks(path)
+    const found=await incomingRead
     if(!valid() || id!==request || current()!==path)return
     if(!found){body.textContent='Liens entrants indisponibles.';return}
     if(!found.length){body.textContent='Aucun lien entrant.';return}
@@ -55,7 +81,7 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   }
   container.append(root);panels?.start()
   const poll=()=>{const path=current();if(path!==lastPath)void drawIncoming(path)}
-  const timer=setInterval(poll,300);poll()
+  const timer=setInterval(poll,300);poll();inline.start()
   return {
     element:root,
     today:()=>calendar?.today(),openEvents:()=>calendar?.openEvents(),
@@ -65,6 +91,6 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
       panels && ['outgoing','Liens sortants',panels.outgoing],
     ].filter(Boolean),
     refresh(){if(!alive)return;scope.invalidate();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
-    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);scope.revoke();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
+    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
   }
 }

@@ -4,7 +4,7 @@ import {queryStoredBase} from './query-base.js'
 import {openBaseView} from './base-view.js'
 import {downloadVault} from './download-vault.js'
 
-export async function openSharedWorkspace(work, vault, status, mount) {
+export async function openSharedWorkspace(work, vault, status, mount, initialPath) {
   work.classList.add('aw-shared')
   work.hidden=false
   work.innerHTML=`<nav class="aw-vault-actions" aria-label="Actions du coffre">
@@ -12,6 +12,7 @@ export async function openSharedWorkspace(work, vault, status, mount) {
     <button type="button" class="aw-base">Ouvrir une vue .base</button>
     <button type="button" class="aw-export">Exporter le coffre chiffré</button>
     <button type="button" class="aw-switch">Changer de coffre</button>
+    <button type="button" class="aw-home">Accueil PWO</button>
     <button type="button" class="aw-simple">Éditeur Markdown simple</button>
     </div></details>
   </nav><div class="aw-shell-container"></div>`
@@ -29,6 +30,7 @@ export async function openSharedWorkspace(work, vault, status, mount) {
   base.hidden=true
   exportButton.hidden=vault.descriptor.kind!=='encrypted'
   const home=work.closest('.aw-notebook')?.querySelector('.aw-top a')
+  actions.querySelector('.aw-home').onclick=()=>home?.click()
   const listeners=new AbortController()
   let pane, current=true
   function requireCurrent() {
@@ -37,6 +39,7 @@ export async function openSharedWorkspace(work, vault, status, mount) {
   // The trusted shell receives note operations only, never the password,
   // the IndexedDB connection, or a method to open a different vault.
   const host={
+    openVaultActions() {requireCurrent();menu.open=true;actions.querySelector('button:not([hidden])').focus()},
     list() {requireCurrent();return vault.list()},
     listIndexable() {requireCurrent();return vault.list().filter(note=>/\.md$/i.test(note.path)).map(note=>note.noteId)},
     read(id) {requireCurrent();return vault.read(id)},
@@ -74,10 +77,11 @@ export async function openSharedWorkspace(work, vault, status, mount) {
   },{signal:listeners.signal})
   switchVault.onclick=()=>afterSave(()=>{release();location.reload()})
   simple.onclick=()=>afterSave(()=>{
+    const path=pane?.currentNote?.() ?? initialPath
     release()
-    work.classList.remove('aw-shared')
+    work.classList.remove('aw-shared','aw-mounted')
     status('')
-    openWorkspace(work,vault,status)
+    openWorkspace(work,vault,status,{initialPath:path,returnToNotebook:next=>openSharedWorkspace(work,vault,status,mount,next)})
   })
   exportButton.onclick=()=>afterSave(async()=>{
     downloadVault(work,vault.descriptor.name,await vault.exportEncrypted())
@@ -86,7 +90,11 @@ export async function openSharedWorkspace(work, vault, status, mount) {
   base.onclick=()=>openBaseView(work,vault,note=>pane.openNote(note.path))
   try {
     pane=await mount(container,{name:vault.descriptor.name,protection:vault.descriptor.kind,host})
+    work.classList.add('aw-mounted')
     base.hidden=typeof pane.openNote!=='function'
+    if (initialPath) {
+      try {await pane.openNote?.(initialPath)} catch {status('Impossible de rouvrir cette note.')}
+    }
   } catch {
     current=false
     container.replaceChildren()

@@ -128,3 +128,12 @@ body {margin:0}
  .aw-notebook:has(.aw-shared) .aw-top a {margin-inline-end:8.1rem}
  .aw-vault-actions summary {min-height:44px;display:flex;align-items:center}
 }
+
+.aw-shared .aw-home {display:none}
+@media (max-width:700px) {
+  .aw-notebook:has(.aw-mounted) .aw-top,
+  .aw-mounted .aw-vault-actions:not(:has(details[open])) {display:none}
+  .aw-mounted .aw-vault-actions {background:var(--panel)}
+  .aw-mounted .aw-home {display:block}
+  .aw-notebook .aw-top:has(> button) {flex-wrap:wrap;height:auto}
+}

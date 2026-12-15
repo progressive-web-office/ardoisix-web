@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import modules from './modules.js'
+import {unlinkedContexts} from './browser-mentions.mjs'
 
 // The tree is metadata only. An explicit host grant allows these commands to
 // read acknowledged source. Each operation gets a new in-memory snapshot.
@@ -40,6 +41,20 @@ export async function notebookSnapshot(host, catalog, {signal} = {}) {
     },
     resolve: (name, from) => vault.resolve(name, from),
     backlinks: path => vault.backlinks(path),
+    async mentions(path) {
+      if (files.length !== allowed.size || !paths.includes(path)) return null
+      const title=path.split('/').pop().replace(/\.md$/i,'')
+      const names=[title,...await vault.aliasesOf(path)]
+      const found=[]
+      for (const [from,text] of files) {
+        signal?.throwIfAborted()
+        if (from===path) continue
+        const contexts=unlinkedContexts(text,names)
+        if (contexts.length) found.push({path:from,contexts})
+        if (found.length===500) break
+      }
+      return found
+    },
     search: term => new FolderIndex(store, async () => undefined).search(term, paths),
   }
 }
