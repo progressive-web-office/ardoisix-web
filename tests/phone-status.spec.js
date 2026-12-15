@@ -24,13 +24,16 @@ test('word counts update the phone menu without repeating a dismissed notice', a
   await notice.tap()
   await expect(notice).toBeHidden()
 
+  // Sample after the observer fires. A retrying visibility assertion could wait
+  // for an erroneously reopened notice to expire and still pass.
+  const reopened = () => notice.evaluate(node => node.classList.contains('ardoisix-phone-toast-shown'))
   await setText(words, '12 mots')
-  await expect(notice).toBeHidden()
+  expect(await reopened()).toBe(false)
   await menu.tap()
   await expect(info).toHaveText(failure + ' · 12 mots')
   await setText(words, '13 mots')
   await expect(info).toHaveText(failure + ' · 13 mots')
-  await expect(notice).toBeHidden()
+  expect(await reopened()).toBe(false)
 
   await page.keyboard.press('Escape')
   await setText(status, 'Enregistré dans le coffre')
