@@ -2,6 +2,7 @@
 import {openVault,rootId,setNewRootId} from './kdbx.ts'
 import {encryptedModel} from './kdbx-notes.js'
 import {createPortableDatabase, openPortableDatabase, PORTABLE_LIMIT, PortableError} from './portable.js'
+import {clearBackup,readClearBackup,vaultName} from './vault-backup.js'
 import {fold} from './fold.mjs'
 
 import {read,catalogue,openDatabase,legacyVaultId} from './vault-database.js'
@@ -25,7 +26,7 @@ export async function connect() {
 
   // Creation commits the descriptor AND the initial sealed/clear record together.
   // Subsequent writes compare and replace one vault's generation in a transaction.
-  function commit(id, expected, data, descriptor) {
+  function commit(id, expected, data, descriptor, generation=crypto.randomUUID()) {
     return new Promise((resolve,reject)=>{
       const tx=db.transaction('notebook','readwrite')
       const table=tx.objectStore('notebook')
@@ -43,7 +44,7 @@ export async function connect() {
           if (descriptor) tx.abort()
           return
         }
-        table.put({...data,generation:crypto.randomUUID()},id)
+        table.put({...data,generation},id)
         wrote=true
       }
       apply().catch(()=>{try {tx.abort()} catch { /* transaction already aborted */ }})
@@ -74,6 +75,21 @@ export async function connect() {
     const generation=row.generation
     return {
       name:selected.name,
+      async rename(value) {
+        const name=vaultName(value)
+        const tx=db.transaction('notebook','readwrite')
+        const table=tx.objectStore('notebook')
+        const complete=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)})
+        const [all,current]=await Promise.all([catalogue(table),read(table.get(id))])
+        const matches=current?.generation===generation && all.some(v=>v.id===id && v.name===selected.name)
+        const available=!all.some(v=>v.id!==id && v.name.toLocaleLowerCase()===name.toLocaleLowerCase())
+        if (matches && available) {
+          table.put(all.map(v=>v.id===id ? {...v,name} : v),'catalogue')
+          table.put({...current,generation:crypto.randomUUID()},id)
+        }
+        await complete
+        return matches && available
+      },
       async confirm(name) {
         if (typeof name!=='string' || name.normalize('NFC')!==selected.name) return false
         const tx=db.transaction('notebook','readwrite')
@@ -87,6 +103,7 @@ export async function connect() {
           if (!record || record.generation!==generation ||
               !current.some(vault=>vault.id===id && vault.name===selected.name)) return false
           records.delete(id)
+          records.delete('sync:'+id)
           records.put(current.filter(vault=>vault.id!==id),'catalogue')
           return true
         }
@@ -190,7 +207,70 @@ export async function connect() {
     }
   }
   return {
+    close:()=>db.close(),
     listVaults:()=>catalogue(store()),
+    async backupVault(id) {
+      const table=store()
+      const [all,row]=await Promise.all([catalogue(table),read(table.get(id))])
+      const descriptor=all.find(v=>v.id===id)
+      if (!descriptor || !row) throw new Error('Vault missing')
+      const sealed=descriptor.kind==='encrypted'
+      if (sealed && (!(row.bytes instanceof Uint8Array || row.bytes instanceof ArrayBuffer) || !row.bytes.byteLength || Object.keys(row).some(k=>k!=='bytes' && k!=='generation'))) throw new Error('Unsupported encrypted record')
+      if (!sealed && (!Array.isArray(row.records) || Object.keys(row).some(k=>k!=='records' && k!=='generation')))
+        throw new Error('Unsupported vault contents')
+      const filename=descriptor.name.replace(/[\\/:*?"<>|]/g,'_')+(sealed?'.kdbx':'.ardoisix.json')
+      const blob=sealed ? new Blob([row.bytes],{type:'application/octet-stream'}) : clearBackup(descriptor.name,row.records)
+      return {filename,blob,generation:row.generation}
+    },
+    async replaceFromBackup(id,expected,blob,password) {
+      const table=store()
+      const [all,current]=await Promise.all([catalogue(table),read(table.get(id))])
+      const descriptor=all.find(v=>v.id===id)
+      if (!descriptor || !current || current.generation!==expected) return null
+      let data
+      if (descriptor.kind==='encrypted') {
+        if (blob.size>PORTABLE_LIMIT) throw new PortableError('file-too-large')
+        const bytes=new Uint8Array(await blob.arrayBuffer())
+        const incoming=await openPortableDatabase(bytes,password)
+        const existing=await openPortableDatabase(current.bytes,password)
+        if (rootId(existing)!==rootId(incoming)) throw new PortableError('unsupported-profile')
+        data={bytes}
+      } else {
+        if (!Array.isArray(current.records) || Object.keys(current).some(k=>k!=='records' && k!=='generation'))
+          throw new Error('Unsupported vault contents')
+        const {records}=await readClearBackup(blob)
+        const previous=new Map(current.records.map(note=>[note.path,note]))
+        for(const note of records) {
+          const prior=previous.get(note.path)
+          if (prior) {
+            note.noteId=prior.noteId
+            if (prior.source===note.source) note.revision=prior.revision
+          }
+        }
+        data={records}
+      }
+      const generation=crypto.randomUUID()
+      return await commit(id,expected,data,undefined,generation) ? generation : null
+    },
+    async syncBase(id,target) {
+      const state=await read(store().get('sync:'+id))
+      return state?.find(item=>item.target===target)
+    },
+    async recordSync(id,target,generation,digest,handle) {
+      const tx=db.transaction('notebook','readwrite')
+      const table=tx.objectStore('notebook')
+      const done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)})
+      const [row,state]=await Promise.all([read(table.get(id)),read(table.get('sync:'+id))])
+      // A newer local edit still descends from the acknowledged generation.
+      if(row) table.put([...(state??[]).filter(item=>item.target!==target),{target,generation,digest,handle}],'sync:'+id)
+      await done
+    },
+    async restoreClear(file,alias) {
+      const backup=await readClearBackup(file)
+      const descriptor={id:crypto.randomUUID(),name:vaultName(alias?.trim() || backup.name),kind:'clear'}
+      if (!await commit(descriptor.id,undefined,{records:backup.records},descriptor)) throw new PortableError('name-taken')
+      return session(descriptor,'',false)
+    },
     prepareVaultRemoval,
     async createVault(name,kind,password,credentialId=crypto.randomUUID()) {
       name=name.trim().normalize('NFC')

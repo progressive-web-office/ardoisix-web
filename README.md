@@ -84,3 +84,12 @@ The web integration selects French within the child editor without changing the 
 On phones up to 700 CSS pixels wide, the shared notebook shows the active note, its editing modes, a tab counter and a floating menu. The menu exposes the side panels and vault actions. Return from the simple editor after saving drafts to reopen the same note in the shared editor.
 
 The visual and reading views show incoming links under the note when enabled in editor settings. Incoming links reuse the PWO note index (one context per citing note). Opening unlinked mentions searches saved Markdown for the note name and aliases and displays up to five lines from each of up to 500 other notes. Both views use the host's granted indexable notes.
+
+The catalogue manager can rename or remove a vault against the generation shown
+at confirmation. A backup contains the complete stored KDBX ciphertext or a
+versioned clear archive of Markdown, base and canvas documents. Restoring makes
+a separate vault. Unknown clear record formats are refused. Synchronisation
+compares the selected vault generation and the destination digest with the last
+acknowledged exchange. An incoming encrypted vault must have the same KDBX
+root UUID. The GitHub adapter and its conflict semantics are documented in
+[GITHUB-BACKUP.md](GITHUB-BACKUP.md).
