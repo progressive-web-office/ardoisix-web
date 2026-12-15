@@ -15,6 +15,7 @@ function clearModel(records) {
       records.push({noteId,path,source,revision:crypto.randomUUID()})
       return noteId
     },
+    rename(note,path,revision) {Object.assign(note,{path,revision})},
     update(note,source,revision) { Object.assign(note,{source,revision}) },
     encode() {return {records}}
   }
@@ -144,7 +145,7 @@ export async function connect() {
       const working=await decode(base)
       const outcome=edit(working)
       if (outcome.kind==='exists') snapshot=working
-      if (!['created','saved'].includes(outcome.kind)) return outcome
+      if (!['created','saved','renamed'].includes(outcome.kind)) return outcome
       const data=await working.encode()
       if (encrypted && data.bytes.length>PORTABLE_LIMIT) throw new PortableError('file-too-large')
       if (!await commit(id,base.generation,data)) return {kind:'conflict'}
@@ -193,6 +194,29 @@ export async function connect() {
         const name=title.trim().normalize('NFC')
         if (!name || name.length>200 || /[/\\\p{Cc}]/u.test(name) || /^\.{1,2}$/.test(name)) return {kind:'invalid'}
         return createDocument(name+'.md','')
+      },
+      renameNote({noteId,baseRevision,name}) {
+        if (typeof name !== 'string' || !name.trim()) return {kind:'invalid'}
+        return change(model=>{
+          const note=model.records.find(record=>record.noteId===noteId)
+          if (!note || !/\.md$/i.test(note.path)) return {kind:'refused'}
+          if (note.revision!==baseRevision) return {kind:'conflict'}
+          const base=name.includes('/') ? name.replace(/^\//,'') : note.path.slice(0,note.path.lastIndexOf('/')+1)+name
+          const parts=base.normalize('NFC').split('/')
+          if (parts.some(part=>!part.trim() || part!==part.trim() || part==='.' || part==='..' || /[\\\p{Cc}]/u.test(part))) return {kind:'invalid'}
+          const path=parts.join('/')+note.path.slice(-3)
+          if (path.length>1024) return {kind:'invalid'}
+          const target=path.toLowerCase()
+          for (const other of model.records) {
+            if (other.noteId===noteId) continue
+            const key=other.path.normalize('NFC').toLowerCase()
+            if (key===target) return {kind:'exists'}
+            if (key.startsWith(target+'/') || target.startsWith(key+'/')) return {kind:'invalid'}
+          }
+          const revision=crypto.randomUUID()
+          model.rename(note,path,revision)
+          return {kind:'renamed',noteId,path,revision}
+        })
       },
       createDocument,
       ...(!encrypted && {createDrawingFile(path,source,origin) {

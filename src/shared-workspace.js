@@ -49,6 +49,10 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
       createDocument(path,source) {requireCurrent();return vault.createDocument(path,source)},
       queryBase(definition,options) {requireCurrent();return queryStoredBase(vault,definition,options,listeners.signal)}
     } : {}),
+    ...(vault.renameNote && {
+      canMutateNote(id) {requireCurrent();return /\.md$/i.test(vault.read(id).path ?? '')},
+      renameNote(args) {requireCurrent();return vault.renameNote(args)}
+    }),
     ...(vault.createDrawingFile && {createDrawingFile(path,source,origin) {requireCurrent();return vault.createDrawingFile(path,source,origin)}}),
     write(update) {requireCurrent();return vault.write(update)}
   }

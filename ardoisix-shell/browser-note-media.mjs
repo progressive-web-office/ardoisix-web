@@ -64,6 +64,29 @@ export function createBrowserNoteMedia(embed, host, active, say) {
     return globalThis.ardoisixShell?.idOf(path) ? path : undefined
   }
 
+  // Keep the authored Markdown link editable. The preview is a view of the
+  // drawing file in this notebook and never becomes part of the note model.
+  function linkedPreview(path) {
+    const holder = document.createElement('span')
+    holder.contentEditable = 'false'
+    queueMicrotask(async () => {
+      if (!active() || !holder.isConnected) return
+      try {
+        const shell = globalThis.ardoisixShell
+        const id = shell.idOf(path)
+        if (!id) return
+        const result = await host.read(id)
+        if (!active() || !holder.isConnected || result.kind !== 'opened' ||
+            result.noteId !== id || shell.idOf(path) !== id) return
+        const language = path.endsWith('.inkml') ? 'inkml' : 'svg'
+        holder.append(preview(result.source,language,() => {
+          if (active() && holder.isConnected && shell.idOf(path) === id) void shell.open(path)
+        }))
+      } catch { /* The original link stays accessible when the file is unavailable. */ }
+    })
+    return holder
+  }
+
   async function saveLinked(editor,target,text,origin,from) {
     const kind = embed.drawingFormat(text)
     if (!target.valid()) return say('La note a changé. Insertion annulée.')
@@ -157,6 +180,17 @@ export function createBrowserNoteMedia(embed, host, active, say) {
     let nextKey = 0
     const plugin = new embed.Plugin({props:{decorations(state) {
       const items = []
+      state.doc.descendants((node,pos) => {
+        if (!node.isText) return
+        const link = node.marks.find(mark => mark.type.name === 'link')
+        const path = linkedPath(link?.attrs.href,notePath())
+        if (!path) return
+        const end = pos + node.nodeSize
+        const next = state.doc.resolve(end).nodeAfter
+        if (next?.marks.some(mark => mark.eq(link))) return
+        items.push(embed.Decoration.widget(end,() => linkedPreview(path),
+          {key:'linked-drawing:'+path,stopEvent:()=>true,ignoreSelection:true}))
+      })
       state.doc.forEach((node,pos) => {
         if (node.attrs.style !== 'code' || !drawingLanguages.has(node.attrs.codeInfo)) return
         if (!keys.has(node)) keys.set(node,++nextKey)
@@ -213,7 +247,11 @@ export function createBrowserNoteMedia(embed, host, active, say) {
         const language = pre.dataset.codeInfo
         if (drawingLanguages.has(language)) pre.replaceWith(preview(pre.textContent,language))
       }
-    },readerRendered(root) {
+    },readerRendered(root,from) {
+      for (const link of root.querySelectorAll('a[href]')) {
+        const path = linkedPath(link.getAttribute('href'),from)
+        if (path) link.after(linkedPreview(path))
+      }
       for (const img of root.querySelectorAll('img[src]')) {
         const url = img.src
         if (!urls.has(url)) continue
