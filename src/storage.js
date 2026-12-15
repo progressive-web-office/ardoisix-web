@@ -7,9 +7,9 @@ import {fold} from './fold.mjs'
 
 import {read,catalogue,openDatabase,legacyVaultId} from './vault-database.js'
 
-function clearModel(records) {
+function clearModel(records,assets,sourceState) {
   return {
-    records,
+    records,assets,
     create(path,source='') {
       const noteId=crypto.randomUUID()
       records.push({noteId,path,source,revision:crypto.randomUUID()})
@@ -17,7 +17,7 @@ function clearModel(records) {
     },
     rename(note,path,revision) {Object.assign(note,{path,revision})},
     update(note,source,revision) { Object.assign(note,{source,revision}) },
-    encode() {return {records}}
+    encode() {return assets ? {records,assets,...(sourceState && {sourceState})} : {records}}
   }
 }
 
@@ -117,9 +117,35 @@ export async function connect() {
   async function session(descriptor, password, create, imported) {
     const {id,kind}=descriptor
     const encrypted=kind==='encrypted'
+    let sourceTools, treeApi, imageIndex, imageFiles
+    function releaseImages() {
+      imageIndex?.dispose()
+      imageIndex=imageFiles=undefined
+    }
+    function image(note,reference) {
+      if (!treeApi || !snapshot.assets) return undefined
+      if (!imageIndex) {
+        const prepared=treeApi.prepare(sourceTools.entriesOf(snapshot.records,snapshot.assets))
+        if (!prepared.ok) return undefined
+        imageIndex=prepared.index
+        imageFiles=new Map(snapshot.assets.map(asset=>[asset.path,asset]))
+      }
+      const result=reference.includes('\\') ? imageIndex.resolveWindowsImage(note,reference) : imageIndex.resolve(note,reference)
+      if (!result.ok) return undefined
+      const asset=imageFiles.get(result.value.path)
+      if (!asset) return undefined
+      const mediaType=sourceTools.imageType(asset.path)
+      return mediaType ? {name:asset.path.split('/').pop(),mediaType,data:asset.bytes} : undefined
+    }
     async function decode(row) {
       if (!row) throw new Error('Vault missing')
-      if (!encrypted) return clearModel(row.records)
+      if (!encrypted) {
+        if (row.assets && !treeApi) {
+          sourceTools=await import('./source-folder.js')
+          treeApi=await sourceTools.sourceTree()
+        }
+        return clearModel(row.records,row.assets,row.sourceState)
+      }
       const db=await openVault(row.bytes,password)
       if (!descriptor.credentialId) {
         const uuid=rootId(db)
@@ -144,11 +170,17 @@ export async function connect() {
       const base=await read(store().get(id))
       const working=await decode(base)
       const outcome=edit(working)
-      if (outcome.kind==='exists') snapshot=working
+      if (outcome.kind==='exists') {releaseImages();snapshot=working}
       if (!['created','saved','renamed'].includes(outcome.kind)) return outcome
+      if (working.assets) {
+        const valid=treeApi.validate(sourceTools.entriesOf(working.records,working.assets))
+        if (!valid.ok) return {kind:'invalid'}
+        if (!sourceTools.fitsFolder(working.records,working.assets)) return {kind:'invalid'}
+      }
       const data=await working.encode()
       if (encrypted && data.bytes.length>PORTABLE_LIMIT) throw new PortableError('file-too-large')
       if (!await commit(id,base.generation,data)) return {kind:'conflict'}
+      releaseImages()
       snapshot=working
       return outcome
     }
@@ -171,6 +203,7 @@ export async function connect() {
     }
     return {
       descriptor,
+      ...(treeApi && {image,releaseImages}),
       async exportEncrypted() {
         if (!encrypted) throw new PortableError('unsupported-profile')
         const row=await read(store().get(id))
@@ -246,10 +279,10 @@ export async function connect() {
       if (!descriptor || !row) throw new Error('Vault missing')
       const sealed=descriptor.kind==='encrypted'
       if (sealed && (!(row.bytes instanceof Uint8Array || row.bytes instanceof ArrayBuffer) || !row.bytes.byteLength || Object.keys(row).some(k=>k!=='bytes' && k!=='generation'))) throw new Error('Unsupported encrypted record')
-      if (!sealed && (!Array.isArray(row.records) || Object.keys(row).some(k=>k!=='records' && k!=='generation')))
+      if (!sealed && (!Array.isArray(row.records) || Object.keys(row).some(k=>!['records','assets','generation','sourceState'].includes(k))))
         throw new Error('Unsupported vault contents')
       const filename=descriptor.name.replace(/[\\/:*?"<>|]/g,'_')+(sealed?'.kdbx':'.ardoisix.json')
-      const blob=sealed ? new Blob([row.bytes],{type:'application/octet-stream'}) : clearBackup(descriptor.name,row.records)
+      const blob=sealed ? new Blob([row.bytes],{type:'application/octet-stream'}) : row.assets ? (await import('./source-folder.js')).folderBackup(descriptor.name,row.records,row.assets) : clearBackup(descriptor.name,row.records)
       return {filename,blob,generation:row.generation}
     },
     async replaceFromBackup(id,expected,blob,password) {
@@ -266,9 +299,9 @@ export async function connect() {
         if (rootId(existing)!==rootId(incoming)) throw new PortableError('unsupported-profile')
         data={bytes}
       } else {
-        if (!Array.isArray(current.records) || Object.keys(current).some(k=>k!=='records' && k!=='generation'))
+        if (!Array.isArray(current.records) || Object.keys(current).some(k=>!['records','assets','generation','sourceState'].includes(k)))
           throw new Error('Unsupported vault contents')
-        const {records}=await readClearBackup(blob)
+        const {records,assets}=await readClearBackup(blob)
         const previous=new Map(current.records.map(note=>[note.path,note]))
         for(const note of records) {
           const prior=previous.get(note.path)
@@ -277,7 +310,7 @@ export async function connect() {
             if (prior.source===note.source) note.revision=prior.revision
           }
         }
-        data={records}
+        data=assets ? {records,assets} : {records}
       }
       const generation=crypto.randomUUID()
       return await commit(id,expected,data,undefined,generation) ? generation : null
@@ -295,10 +328,36 @@ export async function connect() {
       if(row) table.put([...(state??[]).filter(item=>item.target!==target),{target,generation,digest,handle}],'sync:'+id)
       await done
     },
+    async importFolder(name,files,origin={type:'folder',name}) {
+      const tools=await import('./source-folder.js')
+      const data=await tools.prepareFolder(files)
+      const descriptor={id:crypto.randomUUID(),kind:'clear',name:vaultName(name)}
+      // An imported tree must also be exportable in full.
+      tools.folderBackup(descriptor.name,data.records,data.assets)
+      const generation=crypto.randomUUID()
+      data.sourceState={origin,generation}
+      if (!await commit(descriptor.id,undefined,data,descriptor,generation)) throw new PortableError('name-taken')
+      return session(descriptor,'',false)
+    },
+    async prepareFolderRefresh(id,files,origin) {
+      const current=await read(store().get(id))
+      const {sameOrigin,compareTrees}=await import('./source-sync.js')
+      if (!current?.assets || !sameOrigin(origin,current.sourceState?.origin)) throw Error('La source ne correspond pas à ce coffre.')
+      if (current.generation!==current.sourceState.generation) throw Error('La copie locale a changé. Importez la source sous un autre nom pour conserver les deux versions.')
+      const tools=await import('./source-folder.js')
+      const data=await tools.prepareFolder(files)
+      tools.folderBackup('Copie',data.records,data.assets)
+      const changes=compareTrees(current,data)
+      return {changes,async apply() {
+        const generation=crypto.randomUUID()
+        data.sourceState={origin,generation}
+        return commit(id,current.generation,data,undefined,generation)
+      }}
+    },
     async restoreClear(file,alias) {
       const backup=await readClearBackup(file)
       const descriptor={id:crypto.randomUUID(),name:vaultName(alias?.trim() || backup.name),kind:'clear'}
-      if (!await commit(descriptor.id,undefined,{records:backup.records},descriptor)) throw new PortableError('name-taken')
+      if (!await commit(descriptor.id,undefined,{records:backup.records,...(backup.assets && {assets:backup.assets})},descriptor)) throw new PortableError('name-taken')
       return session(descriptor,'',false)
     },
     prepareVaultRemoval,
