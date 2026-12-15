@@ -43,3 +43,35 @@ are copied into the shell directory. The shell shares the notebook explorer,
 tabs, editor (including PWO properties), search and reading split. The shared workbench provides the native start page, settings, About window and movable dock panels. The parent supplies the protection label and opens approved About links. The optional pane method `handleShortcut(event)` synchronously handles a cancelable shortcut delivered to the outer workspace. The child handles shortcuts inside its own document. The browser retains authority over application-specific features, such as vault storage and attachments.
 
 On screens up to 700 CSS pixels the shell mounts the native phone toolbar, tab chooser and ribbon sheet. The optional host callback `openVaultActions()` opens the containing document's vault actions. `currentNote()` returns the active path and `openNote(path)` reopens it after changing editor. The parent keeps the old editor until its drafts are saved and removes the entire child document on exit.
+
+## Opening linked media
+
+The shared media tab accepts a raster image, audio or video from a user-activated
+link in a note. Format support ultimately depends on the browser's decoders.
+The host owns path resolution, vault access and any external opening action.
+
+- Supply `attachmentModes` in the settings context. The canonical
+  `attachmentOpen` row in Files and links offers the supported choices when
+  there are at least two. The default is `tab`. Native hosts can offer
+  `['tab', 'system']`. The browser host for imported clear folders offers
+  `['tab', 'download']`.
+- The browser host's `readAttachment(notePath, reference)` resolves the original
+  link against the current vault and returns `{path, mediaType, bytes}` or
+  `undefined`. Keep the resolved spelling. Reject escaped separators, target
+  paths outside the vault, hidden files and stale generations. The browser
+  limit is 16 MiB per media file. Download uses a separate host capability.
+- Both shells can import `createAttachmentNavigation` and
+  `showAttachmentEntry` from `ardoisix-attachment-tabs.mjs`. Inject the
+  open-entry map, active group, navigation lock, active draft session, save
+  and show callbacks. Call `open(path, pane, valid)` after a successful scoped
+  read. Supply a synchronous validity check for the originating note, request
+  and vault. On refusal or error the caller destroys the candidate pane.
+  Success transfers ownership to the shell. Reopening an existing tab reuses
+  its pane and disposes of a redundant candidate. Use `select(entry, valid)`
+  for subsequent tab selection.
+- `createAttachmentPane({path, mediaType, bytes}, active)` in
+  `ardoisix-attachment-media.mjs` creates the read-only view. Load
+  `ardoisix-attachment-tabs.css` in the same document. Suspend playback when
+  switching tabs. Destroy the pane on close, lock or teardown to release its
+  object URL. An application-system launcher must independently recheck the
+  vault session at launch time.

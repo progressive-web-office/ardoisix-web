@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {attachmentMediaType} from '../ardoisix-shell/ardoisix-attachment-media.mjs'
 import {openVault,rootId,setNewRootId} from './kdbx.ts'
 import {encryptedModel} from './kdbx-notes.js'
 import {createPortableDatabase, openPortableDatabase, PORTABLE_LIMIT, PortableError} from './portable.js'
@@ -123,7 +124,7 @@ export async function connect() {
       imageIndex?.dispose()
       imageIndex=imageFiles=undefined
     }
-    function image(note,reference) {
+    function resolveAsset(note,reference,allowWindows) {
       if (!treeApi || !snapshot.assets) return undefined
       if (!imageIndex) {
         const prepared=treeApi.prepare(sourceTools.entriesOf(snapshot.records,snapshot.assets))
@@ -131,12 +132,27 @@ export async function connect() {
         imageIndex=prepared.index
         imageFiles=new Map(snapshot.assets.map(asset=>[asset.path,asset]))
       }
-      const result=reference.includes('\\') ? imageIndex.resolveWindowsImage(note,reference) : imageIndex.resolve(note,reference)
+      const result=allowWindows && reference.includes('\\') ? imageIndex.resolveWindowsImage(note,reference) : imageIndex.resolve(note,reference)
       if (!result.ok) return undefined
-      const asset=imageFiles.get(result.value.path)
+      return imageFiles.get(result.value.path)
+    }
+    function image(note,reference) {
+      const asset=resolveAsset(note,reference,true)
       if (!asset) return undefined
       const mediaType=sourceTools.imageType(asset.path)
       return mediaType ? {name:asset.path.split('/').pop(),mediaType,data:asset.bytes} : undefined
+    }
+    async function readAttachment(note,reference) {
+      if (typeof reference!=='string' || typeof note!=='string' || !/\.(?:md|markdown)$/i.test(note) ||
+          note.split('/').some(part=>part.startsWith('.')) || /%2f|%5c/i.test(reference.split(/[?#]/,1)[0])) return
+      const asset=resolveAsset(note,reference,false)
+      const mediaType=asset && attachmentMediaType(asset.path)
+      if (!mediaType || asset.path.split('/').some(part=>part.startsWith('.')) ||
+          asset.bytes.byteLength>16*1024*1024) return
+      const generation=snapshotGeneration
+      const row=await read(store().get(id))
+      if (!generation || row?.generation!==generation || generation!==snapshotGeneration) return
+      return {path:asset.path,mediaType,bytes:asset.bytes.slice()}
     }
     async function decode(row) {
       if (!row) throw new Error('Vault missing')
@@ -155,7 +171,7 @@ export async function connect() {
       }
       return encryptedModel(db)
     }
-    let snapshot
+    let snapshot, snapshotGeneration
     if (create) {
       if (encrypted) {
         const db=imported?.db ?? await createPortableDatabase(descriptor.name,password)
@@ -165,14 +181,18 @@ export async function connect() {
       } else snapshot=clearModel([])
       const data=imported ? {bytes:imported.bytes} : await snapshot.encode()
       if (!await commit(id,undefined,data,descriptor)) throw new PortableError('name-taken')
-    } else snapshot=await decode(await read(store().get(id)))
+    } else {
+      const row=await read(store().get(id))
+      snapshot=await decode(row)
+      snapshotGeneration=row.generation
+    }
 
     async function change(edit,valid=()=>true) {
       const base=await read(store().get(id))
       const working=await decode(base)
       if (!valid()) return {kind:'refused'}
       const outcome=edit(working)
-      if (outcome.kind==='exists') {releaseImages();snapshot=working}
+      if (outcome.kind==='exists') {releaseImages();snapshot=working;snapshotGeneration=base.generation}
       if (!['created','saved','renamed','deleted'].includes(outcome.kind)) return outcome
       if (working.assets) {
         const valid=treeApi.validate(sourceTools.entriesOf(working.records,working.assets))
@@ -181,9 +201,11 @@ export async function connect() {
       }
       const data=await working.encode()
       if (encrypted && data.bytes.length>PORTABLE_LIMIT) throw new PortableError('file-too-large')
-      if (!await commit(id,base.generation,data,undefined,undefined,valid)) return {kind:'conflict'}
+      const generation=crypto.randomUUID()
+      if (!await commit(id,base.generation,data,undefined,generation,valid)) return {kind:'conflict'}
       releaseImages()
       snapshot=working
+      snapshotGeneration=generation
       return outcome
     }
     function createDocument(path,source,origin) {
@@ -205,7 +227,7 @@ export async function connect() {
     }
     return {
       descriptor,
-      ...(treeApi && {image,releaseImages}),
+      ...(treeApi && {image,releaseImages,readAttachment}),
       async exportEncrypted() {
         if (!encrypted) throw new PortableError('unsupported-profile')
         const row=await read(store().get(id))

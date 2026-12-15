@@ -3,6 +3,11 @@ export interface WorkspaceHost {
   list(): WorkspaceNote[]
   openVaultActions?(): void
   documentKinds?: string[]
+  attachmentModes?: ('tab'|'download')[]
+  getAttachmentMode?(): 'tab'|'download'
+  setAttachmentMode?(mode:'tab'|'download'):boolean
+  readAttachment?(note:string,reference:string):Promise<{path:string;mediaType:string;bytes:Uint8Array}|undefined>
+  downloadAttachment?(note:string,reference:string,valid:()=>boolean):Promise<boolean>
   resolveImage?(note:string,reference:string):{name:string;mediaType:string;data:Uint8Array}|undefined
   canMutateNote?(id:string):boolean
   renameNote?(args:{noteId:string;baseRevision:string;name:string}): Promise<{kind:string;noteId?:string;revision?:string;path?:string}>
