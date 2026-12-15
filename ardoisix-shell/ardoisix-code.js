@@ -78,6 +78,35 @@ export function findInNote(replace = false) {
   if (activeEditor?.element?.isConnected) activeEditor.findBar?.open(replace)
 }
 
+// The native and browser mount hooks supply the actual visual editor during shell.open().
+const dailyOpenings = new WeakMap()
+
+export function captureDailyEditor(editor) {
+  const opening = dailyOpenings.get(globalThis.ardoisixShell?.host)
+  if (opening && editor.element.closest('[data-note-path]')?.dataset.notePath === opening.path) {
+    opening.editor = editor
+    opening.doc = editor.view.state.doc
+  }
+}
+
+/** Focus only the editor mounted by this successful create-and-open operation. */
+export async function openCreatedDailyNote(shell, path) {
+  const opening = {path}
+  dailyOpenings.set(shell.host, opening)
+  try {
+    const opened = await shell.open(path)
+    const editor = opening.editor
+    if (opened && editor?.element.isConnected && !editor.view.isDestroyed &&
+        dailyOpenings.get(shell.host) === opening && globalThis.ardoisixShell?.host === shell.host &&
+        shell.current?.() === path && editor.view.state.doc === opening.doc) {
+      placeCaretBelow(editor)
+    }
+    return opened
+  } finally {
+    if (dailyOpenings.get(shell.host) === opening) dailyOpenings.delete(shell.host)
+  }
+}
+
 let caretBelow = null
 
 /**
@@ -125,6 +154,7 @@ export function enhanceEditor(editor) {
   if (!view || !host) return
   void loadRenderers()
   activeEditor = editor
+  captureDailyEditor(editor)
   host.addEventListener('focusin', () => { activeEditor = editor })
   const shown = host.closest('[data-note-path]')?.dataset.notePath
   if (caretBelow && Date.now() < caretBelow.until && shown === caretBelow.path) {

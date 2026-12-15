@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {openCreatedDailyNote} from './ardoisix-code.js'
 import {NEW_BASE} from './ardoisix-base-view.js'
 import {freeBasePath} from './ardoisix-base-toolbar-model.mjs'
 import {NEW_CANVAS,freeCanvasPath} from './ardoisix-canvas-model.mjs'
@@ -18,10 +19,12 @@ export function planStartDocument(action,paths,{date=new Date(),settings=DEFAULT
 export async function openStartDocument(shell,action,options) {
   const plan=planStartDocument(action,shell.notes(),options)
   let path=plan.path
+  let createdDaily=false
   if (plan.kind==='create') {
     const result=await shell.host.createDocument(plan.path,plan.source)
     if (result?.kind!=='created' && !(action==='dailyNote' && result?.kind==='exists'))
       throw new Error('Document creation refused')
+    createdDaily=action==='dailyNote' && result.kind==='created'
     await shell.sync()
     if (result.kind==='exists') {
       // The other writer owns the spelling. Only open a matching catalogue entry.
@@ -29,6 +32,7 @@ export async function openStartDocument(shell,action,options) {
       if (!path) throw new Error('Existing daily note unavailable')
     }
   }
-  if (!await shell.open(path)) throw new Error('Document opening refused')
+  const opened=createdDaily ? await openCreatedDailyNote(shell,path) : await shell.open(path)
+  if (!opened) throw new Error('Document opening refused')
   return path
 }
