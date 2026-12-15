@@ -30,13 +30,15 @@ export const FORMAT_TOOLS = Object.freeze([
   {id: 'equation', label: 'Équation', source: 'own', text: '∑'},
   // `late`: added after lists of tools could be chosen, which did not offer it.
   {id: 'drawing', label: 'Croquis à main levée', source: 'own', text: '✎', late: true},
+  {id: 'image', label: 'Insérer une image', source: 'pwo', key: 'common.insertImage', late: true},
+  {id: 'diagram', label: 'Dessin ou schéma…', source: 'pwo', key: 'draw.insert', late: true},
   {id: 'rule', label: 'Ligne de séparation', source: 'pwo', key: 'doc.insertRule'},
   {id: 'find', label: 'Rechercher dans la note', source: 'pwo', key: 'find.title'},
 ])
 
 /** Tools shown until the user chooses others: links first, the most used. */
-export const DEFAULT_FORMAT_BAR = Object.freeze(['wikilink', 'link', 'style', 'bold', 'italic', 'strike', 'code', 'bullets',
-  'numbering', 'table', 'equation', 'drawing'])
+export const DEFAULT_FORMAT_BAR = Object.freeze(['style','bold','italic','strike','code','bullets','numbering',
+  'wikilink','link','table','equation','drawing','image','diagram','undo','redo','underline','clear','rule','find'])
 
 const KNOWN = new Set(FORMAT_TOOLS.map(tool => tool.id))
 

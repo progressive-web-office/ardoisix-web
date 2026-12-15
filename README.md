@@ -93,3 +93,16 @@ compares the selected vault generation and the destination digest with the last
 acknowledged exchange. An incoming encrypted vault must have the same KDBX
 root UUID. The GitHub adapter and its conflict semantics are documented in
 [GITHUB-BACKUP.md](GITHUB-BACKUP.md).
+
+### Visual note tools
+
+The visual editor mounts the shared native format bar and note menu. Tool
+visibility and order can be changed for the open session. Browser notes can
+carry local raster images, timed InkML and editable SVG drawings (2 MiB per
+import). In clear vaults the pen normally creates a drawing under `Dessins/`
+relative to the current note. Its adjacent menu can select inline storage.
+A file is created exclusively against the source note revision. If the editor
+changes during creation the saved drawing is kept and the draft is preserved.
+Clear backups with SVG or InkML documents use `ardoisix/clear-backup/2`.
+The original clear backup format remains readable. The encrypted notes/1
+profile stores inline drawings in the note, using its existing Markdown field.

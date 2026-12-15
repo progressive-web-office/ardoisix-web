@@ -45,10 +45,11 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
     read(id) {requireCurrent();return vault.read(id)},
     create(title) {requireCurrent();return vault.create(title)},
     ...(vault.createDocument ? {
-      documentKinds:vault.descriptor.kind==='clear' ? ['md','base','canvas'] : ['md'],
+      documentKinds:vault.descriptor.kind==='clear' ? ['md','base','canvas','svg','inkml'] : ['md'],
       createDocument(path,source) {requireCurrent();return vault.createDocument(path,source)},
       queryBase(definition,options) {requireCurrent();return queryStoredBase(vault,definition,options,listeners.signal)}
     } : {}),
+    ...(vault.createDrawingFile && {createDrawingFile(path,source,origin) {requireCurrent();return vault.createDrawingFile(path,source,origin)}}),
     write(update) {requireCurrent();return vault.write(update)}
   }
   function release() {

@@ -92,7 +92,7 @@ footer{justify-content:space-between;border-top:1px solid var(--border);font-siz
 :is(#view,#dock-view,#reader-view) .doc-page h1 {font-size:clamp(1.55rem,3vw,2.1rem);line-height:1.18}
 :is(#view,#dock-view,#reader-view) .doc-page h2 {font-size:1.35rem}
 :is(#view,#dock-view,#reader-view) .doc-page h3 {font-size:1.1rem}
-:is(#view,#dock-view,#reader-view) .doc-editor > .toolbar:first-of-type > :not(select,button[aria-pressed]) {display:none}
+:is(#view,#dock-view,#reader-view) .doc-editor > .toolbar:not(.ardoisix-format-bar):first-of-type > :not(select,button[aria-pressed]) {display:none}
 :is(#view,#dock-view,#reader-view) .doc-editor > .table-bar {display:none}
 :is(#view,#dock-view,#reader-view) .note-reading {margin:0 auto;width:min(76ch,100%);padding-inline:clamp(12px,3vw,48px)}
 .note-source {display:block;width:100%;max-width:90ch;height:100%;margin:auto;padding:1.75rem clamp(12px,3vw,48px);border:0;resize:none;outline-offset:-2px;background:var(--note-ground);color:var(--text);font:1rem/1.65 ui-monospace,Menlo,monospace}

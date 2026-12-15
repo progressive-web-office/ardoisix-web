@@ -228,7 +228,7 @@ export function createNotePane(initial, {reader,writer,rich,html,model}, context
     const wiki = new Map()
     let seq = 0
     for (const run of runs) {
-      if (!run.link?.startsWith('wiki:')) continue
+      if (!run.link?.startsWith('wiki:') && !globalThis.ardoisixVault?.linkedDrawing?.(run.link,context.fileName())) continue
       let marker
       do { marker = '#note-reader-link-' + ++seq } while (written.has(marker))
       wiki.set(marker,run.link)
@@ -238,7 +238,13 @@ export function createNotePane(initial, {reader,writer,rich,html,model}, context
     globalThis.ardoisixVault?.codeRendered?.(fragment, model.allParagraphs(doc.blocks).filter(block => block.style === 'code').map(block => block.codeInfo ?? null))
     for (const a of fragment.querySelectorAll('a[href]')) {
       const dest = wiki.get(a.getAttribute('href'))
-      if (dest) a.setAttribute('href',dest)
+      if (dest) {
+        a.setAttribute('href',dest)
+        if (!dest.startsWith('wiki:')) a.addEventListener('click',event=>{
+          event.preventDefault()
+          context.openLink?.(dest)
+        })
+      }
     }
     for (const control of fragment.querySelectorAll('button,input,textarea,select')) control.disabled = true
     globalThis.ardoisixVault?.readerRendered?.(fragment)
@@ -307,7 +313,7 @@ export function createNotePane(initial, {reader,writer,rich,html,model}, context
     })
     element.replaceChildren(editor.element)
     editor.mounted()
-    globalThis.ardoisixVault?.editorMounted?.(editor, () => context.fileName())
+    globalThis.ardoisixVault?.editorMounted?.(editor, () => context.fileName(),context.mediaOrigin)
     tableControls=attachTableControls(editor)
     bindTypedWikilinks(editor)
     editor.element.querySelector('.doc-scroll').prepend(fileTitle())

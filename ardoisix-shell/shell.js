@@ -138,6 +138,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
           ()=>entries.get(entry.id)===entry && entry.session?.state().dirty===true)
       },
       statusChanged:refresh, fileName:()=>entry.path,
+      mediaOrigin:()=>({noteId:entry.id,baseRevision:entry.session?.state().baseRevision}),
       embedFile:target=>globalThis.ardoisixVault?.embedFile ? globalThis.ardoisixVault.embedFile(target,entry.path) : Promise.resolve(undefined),      linkPreview:!globalThis.ardoisixVault,      renderEmbed:(target,bytes,info)=>globalThis.ardoisixVault?.renderEmbed?.(target,bytes,info),      linkedFiles:()=>globalThis.ardoisixVault?.linkedFiles?.(entry.path), choose:async()=>null, notify:say,
       completions:kind=>kind==='link' && typeof host.listIndexable==='function' ? [...index.keys()].map(path=>path.replace(/\.md$/i,'')) : [],
       previewWiki:href=>previewWiki(href,entry.path),
