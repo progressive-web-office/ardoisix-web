@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {TABS, defaultValue, pageRows, searchRows, settingsNavigation, shortcutLabel} from './ardoisix-settings-core.mjs'
 import {THEMES} from './ardoisix-themes.mjs'
-import {generateTheme, importTheme, exportTheme, withTheme} from './ardoisix-custom-themes-model.mjs'
+import {generateTheme, importTheme, exportTheme, withAccent, withTheme} from './ardoisix-custom-themes-model.mjs'
 import {FORMAT_TOOLS, formatBarItems, moveTool, toggleTool} from './ardoisix-format-bar-model.mjs'
 import {validLayout, addFolder, completeLayout, foldersOf, moveInto, moveNode, nodeAt, removeFolder, renameFolder} from './ardoisix-ribbon-model.mjs'
 const ACCENTS = [['#2f6fd6', 'Bleu'], ['#0f7c8c', 'Sarcelle'], ['#2f7d32', 'Vert'], ['#b25e09', 'Ambre'], ['#c0392b', 'Rouge'], ['#b0306b', 'Framboise'], ['#6b3fa0', 'Violet']]
