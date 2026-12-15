@@ -1,0 +1,20 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Incoming links under the text of the note. */
+.ardoisix-note-backlinks { zoom: var(--ardoisix-text-zoom, 1); box-sizing: border-box; width: 100%; max-width: 44rem; margin: 2.5rem auto 2rem; padding: .8rem 1rem 0; border-top: 1px solid var(--border); color: var(--text); font-size: .92rem; }
+body.ardoisix-wide-lines .ardoisix-note-backlinks { max-width: none; }
+.ardoisix-note-backlinks > details > summary { cursor: pointer; font-weight: 600; font-size: 1.05rem; margin: .2rem 0 .6rem; }
+.ardoisix-note-backlinks > .ardoisix-note-mentions { margin-top: 1.4rem; }
+.ardoisix-note-backlinks > .ardoisix-note-mentions:not([open]) > summary { color: var(--muted); }
+.ardoisix-note-backlinks-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+.ardoisix-note-backlinks-group > summary { display: flex; align-items: center; gap: .4rem; cursor: pointer; margin-bottom: .35rem; }
+.ardoisix-note-backlinks-name { font: inherit; font-weight: 600; padding: .1rem .3rem; border: 0; border-radius: 4px; background: none; color: var(--text); cursor: pointer; text-align: left; }
+.ardoisix-note-backlinks-name:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ardoisix-note-backlinks-count { margin-left: auto; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.ardoisix-note-backlinks-context { display: block; width: 100%; box-sizing: border-box; font: inherit; text-align: left; margin: 0; padding: .55rem .8rem; border: 1px solid var(--border); border-top-width: 0; background: color-mix(in srgb, var(--border) 18%, transparent); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+.ardoisix-note-backlinks-group > summary + .ardoisix-note-backlinks-context { border-top-width: 1px; border-radius: 6px 6px 0 0; }
+.ardoisix-note-backlinks-group > .ardoisix-note-backlinks-context:last-child { border-radius: 0 0 6px 6px; }
+.ardoisix-note-backlinks-group > summary + .ardoisix-note-backlinks-context:last-child { border-radius: 6px; }
+.ardoisix-note-backlinks-context:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ardoisix-note-backlinks-context mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 .1em; }
+.ardoisix-note-backlinks-empty { color: var(--muted); }

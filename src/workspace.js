@@ -6,7 +6,7 @@ import {createSaveSession} from './save-session.mjs'
 import {openBaseView} from './base-view.js'
 import {mountNoteTabs} from './note-tabs.js'
 
-export function openWorkspace(work, host, status) {
+export function openWorkspace(work, host, status, {initialPath,returnToNotebook}={}) {
   work.innerHTML = `
     <div class="aw-mobile-bar"><button type="button" class="aw-library-toggle" aria-controls="aw-library">Afficher les notes</button></div>
     <aside id="aw-library"><div class="aw-vault"><strong></strong><span></span></div><h2>Explorateur</h2>
@@ -26,6 +26,24 @@ export function openWorkspace(work, host, status) {
       <div class="aw-tools"><div class="aw-picker"></div><button class="aw-save" disabled>Enregistrer</button></div>
     </section>`
   const find = selector => work.querySelector(selector)
+  const lifetime=new AbortController()
+  if (returnToNotebook) {
+    const back=document.createElement('button')
+    back.type='button'
+    back.textContent='Revenir au carnet complet'
+    back.onclick=()=>{
+      if (hasDrafts()) {status('Enregistrez chaque brouillon avant de revenir au carnet complet.');return}
+      const path=drafts.get(active)?.path
+      lifetime.abort()
+      picker.close()
+      work.onkeydown=null
+      work.classList.remove('aw-show-library')
+      status('')
+      void returnToNotebook(path)
+    }
+    work.closest('.aw-notebook').querySelector('.aw-top').append(back)
+    lifetime.signal.addEventListener('abort',()=>back.remove(),{once:true})
+  }
   const title = find('.aw-create input')
   const search = find('input[type=search]')
   const save = find('.aw-save')
@@ -189,7 +207,7 @@ export function openWorkspace(work, host, status) {
   }
   window.addEventListener('beforeunload',event=>{
     if ([...drafts.values()].some(e=>e.session.state().dirty)) { event.preventDefault(); event.returnValue='' }
-  })
+  },{signal:lifetime.signal})
   const form=find('.aw-create')
   form.onsubmit=async event=>{
     event.preventDefault()
@@ -203,6 +221,8 @@ export function openWorkspace(work, host, status) {
     finally { form.inert=false }
   }
   select(undefined)
-  if (host.list().length) search.focus()
+  const initial=initialPath && host.list().find(note=>note.path===initialPath)
+  if (initial) open(initial)
+  else if (host.list().length) search.focus()
   else if (!mobile.matches) title.focus()
 }

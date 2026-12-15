@@ -41,3 +41,5 @@ The PWO distribution must be in the parent directory: `../embed.js` and the
 against the exact PWO commit and digest in `PROVENANCE.json`. No embed assets
 are copied into the shell directory. The shell shares the notebook explorer,
 tabs, editor (including PWO properties), search and reading split. The shared workbench provides the native start page, settings, About window and movable dock panels. The parent supplies the protection label and opens approved About links. The optional pane method `handleShortcut(event)` synchronously handles a cancelable shortcut delivered to the outer workspace. The child handles shortcuts inside its own document. The browser retains authority over application-specific features, such as vault storage and attachments.
+
+On screens up to 700 CSS pixels the shell mounts the native phone toolbar, tab chooser and ribbon sheet. The optional host callback `openVaultActions()` opens the containing document's vault actions. `currentNote()` returns the active path and `openNote(path)` reopens it after changing editor. The parent keeps the old editor until its drafts are saved and removes the entire child document on exit.

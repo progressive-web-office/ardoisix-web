@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {mountDock} from './ardoisix-dock.mjs'
+import {PHONE_QUERY} from './ardoisix-phone-model.mjs'
 import {sideOf} from './ardoisix-dock-model.mjs'
 
 /** One document per unlocked notebook. Only the arrangement of panels lives here. */
@@ -18,13 +19,14 @@ export function mountBrowserDock(panel) {
   chooser.className = 'browser-panel-picker'
   const summary = document.createElement('summary')
   summary.textContent = 'Panneaux'
+  summary.setAttribute('aria-label','Panneaux')
   chooser.append(summary)
   function showPanel(id) {
     dock.show(id)
     const side = sideOf(dock.layout(),id)
     const area = side === 'left' ? 'library' : 'context'
     const nav = document.getElementById('mobile-areas')
-    if (getComputedStyle(nav).display !== 'none') nav.querySelector(`[data-area="${area}"]`).click()
+    if (matchMedia('(max-width:800px)').matches) nav.querySelector(`[data-area="${area}"]`).click()
   }
   for (const {id,label} of dock.panels()) {
     const button = document.createElement('button')
@@ -41,5 +43,18 @@ export function mountBrowserDock(panel) {
     if (event.key === 'Escape') {chooser.open=false;summary.focus()}
   }
   notebook.querySelector('.deskbar').append(chooser)
-  return {...dock,dispose(){chooser.remove();dock.dispose()}}
+  const phone=matchMedia(PHONE_QUERY)
+  const areaFor=side=>side==='left' ? 'library' : 'context'
+  return {...dock,
+    layout() {
+      const current=dock.layout()
+      if (!phone.matches) return current
+      return Object.fromEntries(['left','right'].map(side=>[side,{...current[side],open:notebook.dataset.mobileArea===areaFor(side)}]))
+    },
+    setOpen(side,open) {
+      if (!phone.matches) return dock.setOpen(side,open)
+      if (open) dock.setOpen(side,true)
+      notebook.querySelector('#mobile-areas [data-area="'+(open ? areaFor(side) : 'editor')+'"]').click()
+    },
+    dispose(){chooser.remove();dock.dispose()}}
 }

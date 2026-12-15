@@ -1,0 +1,105 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Phone layout: the writing area takes the screen ----------------------------------- */
+.ardoisix-phone-menu-button, .ardoisix-phone-tabs, .ardoisix-sheet-handle, .ardoisix-phone-tabs-sheet, .ardoisix-sheet-scrim { display: none; }
+body.ardoisix-phone #notebook.ardoisix-docked { --ardoisix-ribbon-width: 0px; }
+body.ardoisix-phone #note-tabs,
+body.ardoisix-phone .desk > footer,
+body.ardoisix-phone .deskbar :is(.ardoisix-dock-toggle, #next, #split-reading, .palette-button) { display: none; }
+/* Without the tab strip, the note takes the row that grows; nothing widens the column. */
+body.ardoisix-phone .desk { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+body.ardoisix-phone .deskbar { flex-wrap: nowrap; gap: 4px; padding-inline: 8px; }
+body.ardoisix-phone .deskbar #path { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.ardoisix-phone .note-pane .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+/* The last lines can scroll above the menu button. */
+body.ardoisix-phone :is(.doc-scroll, .note-source, .note-reading) { padding-bottom: 80px; }
+.ardoisix-phone-tabs {
+  flex: none; place-items: center; min-width: 30px; height: 26px; padding: 0 6px; border: 1.5px solid currentColor;
+  border-radius: 7px; background: transparent; color: var(--text); font: 600 .8rem/1 system-ui, -apple-system, sans-serif;
+}
+body.ardoisix-phone .ardoisix-phone-tabs { display: inline-grid; }
+
+/* Hide on scroll: the note bar slides out while scrolling down or typing. The status bar
+   is gone: the menu shows its content, and notices show for a moment. */
+body.ardoisix-phone-animated .desk > .deskbar { transition: margin .2s ease, transform .2s ease, opacity .2s ease; }
+body.ardoisix-phone.ardoisix-bars-hidden .desk > .deskbar {
+  margin-top: calc(-1 * var(--ardoisix-deskbar-height, 48px)); transform: translateY(-100%); opacity: 0; pointer-events: none;
+}
+body.ardoisix-phone.ardoisix-bars-hidden:not(.ardoisix-keyboard) .note-pane .toolbar { display: none; }
+/* While the on-screen keyboard is shown, the formatting bar stays just above it. */
+body.ardoisix-phone.ardoisix-keyboard .note-pane .ardoisix-format-bar {
+  position: fixed; z-index: 35; left: env(safe-area-inset-left); right: env(safe-area-inset-right); top: auto;
+  bottom: var(--ardoisix-keyboard); margin: 0; padding: 4px 8px; border-top: 1px solid var(--border);
+  background: var(--bg, Canvas); box-shadow: 0 -4px 12px rgb(0 0 0 / .15);
+}
+body.ardoisix-phone.ardoisix-keyboard :is(.doc-scroll, .note-source) { padding-bottom: 64px; }
+body.ardoisix-phone-animated .ardoisix-phone-menu-button { transition: bottom .2s ease; }
+body.ardoisix-phone.ardoisix-keyboard .ardoisix-phone-menu-button { bottom: calc(var(--ardoisix-keyboard) + 56px); }
+
+/* Menu button at the bottom right. */
+body.ardoisix-phone .ardoisix-phone-menu-button {
+  display: grid; place-items: center; position: fixed; z-index: 42;
+  right: calc(env(safe-area-inset-right) + 16px); bottom: calc(var(--ardoisix-bottom-inset) + 16px);
+  width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--accent); color: #fff; box-shadow: 0 6px 18px rgb(0 0 0 / .3); cursor: pointer;
+}
+.ardoisix-phone-menu-button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* Bottom sheets: the menu (the ribbon) and the open tabs. They slide in from the
+   bottom and close with a tap outside or a swipe down. */
+body.ardoisix-phone .ardoisix-sheet-scrim {
+  display: block; position: fixed; inset: 0; z-index: 43; background: rgb(0 0 0 / .32);
+  opacity: 0; visibility: hidden;
+}
+body.ardoisix-phone-animated .ardoisix-sheet-scrim { transition: opacity .2s ease, visibility .2s; }
+body.ardoisix-phone .ardoisix-sheet-scrim.ardoisix-sheet-open { opacity: 1; visibility: visible; }
+body.ardoisix-phone :is(.ardoisix-ribbon, .ardoisix-phone-tabs-sheet) {
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; position: fixed; z-index: 44;
+  left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: var(--ardoisix-keyboard, 0px); max-height: 75vh; overflow: hidden auto;
+  padding: 4px 8px calc(env(safe-area-inset-bottom) + 12px); border: 1px solid var(--border); border-bottom: 0;
+  border-radius: 16px 16px 0 0; background: var(--library, var(--bg)); box-shadow: 0 -10px 30px rgb(0 0 0 / .25);
+  transform: translateY(105%); visibility: hidden;
+}
+body.ardoisix-phone-animated :is(.ardoisix-ribbon, .ardoisix-phone-tabs-sheet) { transition: transform .22s ease, visibility .22s; }
+body.ardoisix-phone :is(.ardoisix-ribbon, .ardoisix-phone-tabs-sheet).ardoisix-sheet-open { transform: none; visibility: visible; }
+body.ardoisix-phone-animated .ardoisix-sheet.ardoisix-sheet-dragging { transition: none; }
+body.ardoisix-phone .ardoisix-sheet-handle {
+  display: block; flex: none; width: 40px; height: 5px; margin: 6px auto 8px; border-radius: 3px; background: var(--muted, var(--border));
+  opacity: .6; touch-action: none;
+}
+body.ardoisix-phone .ardoisix-ribbon-group { align-items: stretch; gap: 0; }
+body.ardoisix-phone .ardoisix-ribbon-plugins { padding-top: 4px; }
+body.ardoisix-phone .ardoisix-ribbon-button {
+  display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; height: 46px; padding: 0 12px;
+  border-radius: 10px; color: var(--text); font: inherit;
+}
+body.ardoisix-phone .ardoisix-ribbon-button[hidden] { display: none; }
+/* Each button shows its short name beside its icon in the phone menu only. */
+.ardoisix-ribbon-name { display: none; }
+body.ardoisix-phone .ardoisix-ribbon-name {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem;
+}
+.ardoisix-phone-tabs-list { display: flex; flex-direction: column; gap: 2px; }
+.ardoisix-phone-tab { display: flex; align-items: center; gap: 4px; }
+.ardoisix-phone-tab button, .ardoisix-phone-tab-add {
+  min-height: 46px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; cursor: pointer;
+}
+.ardoisix-phone-tab-open { flex: 1; min-width: 0; padding: 0 12px; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ardoisix-phone-tab-open[aria-current] { background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
+.ardoisix-phone-tab-close { flex: none; width: 46px; font-size: 1.3rem; }
+.ardoisix-phone-tab-add { padding: 0 12px; text-align: start; color: var(--accent); }
+.ardoisix-phone-info, .ardoisix-phone-toast { display: none; }
+body.ardoisix-phone .ardoisix-phone-info {
+  display: block; flex: none; margin: 0 4px 6px; padding: 0 8px 8px; border-bottom: 1px solid var(--border);
+  color: var(--muted, var(--text)); font-size: .85rem;
+}
+body.ardoisix-phone .ardoisix-phone-info:empty { display: none; }
+/* Statuses worth a notice, while the status bar is gone: at the top of the screen, away
+   from the caret and the keyboard; a tap dismisses them. */
+body.ardoisix-phone .ardoisix-phone-toast {
+  display: block; position: fixed; z-index: 45; left: calc(env(safe-area-inset-left) + 16px); right: calc(env(safe-area-inset-right) + 16px);
+  top: calc(var(--ardoisix-viewport-top, 0px) + env(safe-area-inset-top) + var(--ardoisix-deskbar-height, 48px) + 8px); margin: 0; padding: 10px 14px; border-radius: 10px;
+  background: var(--text, #222); color: var(--bg, #fff); font-size: .9rem; box-shadow: 0 6px 18px rgb(0 0 0 / .3);
+  opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s;
+}
+body.ardoisix-phone .ardoisix-phone-toast.ardoisix-phone-toast-shown { opacity: 1; visibility: visible; }

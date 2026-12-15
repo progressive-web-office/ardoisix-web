@@ -27,10 +27,26 @@
 }
 .deskbar #save.ardoisix-icon-button {padding:4px}
 
-@media (max-width:800px) {
+@media (min-width:701px) and (max-width:800px) {
   #notebook.ardoisix-docked:has(> .ardoisix-ribbon:not([hidden])) {grid-template-columns:44px minmax(0,1fr)}
   #notebook.ardoisix-docked > .ardoisix-ribbon {grid-area:1/1/span 2}
   #notebook.ardoisix-docked:has(> .ardoisix-ribbon:not([hidden])) > #mobile-areas {grid-area:1/2}
   #notebook.ardoisix-docked:has(> .ardoisix-ribbon:not([hidden])) > :is(.desk,.ardoisix-dock[data-side]) {grid-area:2/2}
   .ardoisix-ribbon-button {min-width:42px;min-height:44px}
 }
+
+body:not(.ardoisix-phone) .browser-vault-menu {display:none}
+@media (max-width:700px) {
+  body.ardoisix-phone {--ardoisix-bottom-inset:env(safe-area-inset-bottom,0px)}
+  body.ardoisix-phone #notebook[data-mobile-area=editor] {grid-template-rows:minmax(0,1fr)}
+  body.ardoisix-phone #notebook[data-mobile-area=editor] > .desk {grid-area:1/1}
+  body.ardoisix-phone #notebook[data-mobile-area=editor] > #mobile-areas,
+  body.ardoisix-phone .deskbar :is(.theme-control,.ardoisix-commands) {display:none}
+  body.ardoisix-phone .deskbar #save {order:initial}
+  body.ardoisix-phone .browser-panel-picker summary {list-style:none;font-size:0}
+  body.ardoisix-phone .browser-panel-picker summary::after {content:'•••';font-size:.85rem}
+  body.ardoisix-phone .browser-panel-picker[open] {position:absolute;inset:0 0 auto auto}
+  body.ardoisix-phone .deskbar {position:relative}
+}
+/* A hidden desktop ribbon still supplies the phone's vault and navigation menu. */
+body.ardoisix-phone .ardoisix-ribbon.ardoisix-sheet-open[hidden] {display:flex}
