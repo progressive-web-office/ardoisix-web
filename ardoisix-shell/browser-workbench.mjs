@@ -65,7 +65,11 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
   const visible = new Set(['bundledTitleFilter','version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
   const settings = createSettingsWindow({
     apple,shortcutText,context:{bundledTitleFilter:typeof vault.openTitleFilter === 'function',name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
-    inline:{openTitleFilter:vault.openTitleFilter},
+    inline:{openTitleFilter() {
+      const dialog=document.getElementById('ardoisix-settings')
+      dialog.addEventListener('close',()=>vault.openTitleFilter(),{once:true})
+      settings.close()
+    }},
     includeRow:row=>visible.has(row.id),read,ribbonItems:()=>ribbon.items(),
     listFolders:async()=>{
       const folders=new Set()
