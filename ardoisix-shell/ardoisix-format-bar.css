@@ -46,8 +46,8 @@ body.ardoisix-phone.ardoisix-keyboard :is(.doc-scroll, .note-source) { padding-b
 .ardoisix-sketch-menu button:hover, .ardoisix-sketch-menu button:focus-visible { background: var(--hover, rgb(0 0 0 / .06)); }
 
 .ardoisix-drawing-preview .drawing-surface {display:block; padding:0; border:0; background:#fff; margin:0; cursor:pointer; max-width:100%; border-radius:4px; overflow:hidden}
-.ardoisix-drawing-preview > img {background:#fff; border-radius:4px}
-.ardoisix-drawing-preview .drawing-tools {display:flex; align-items:center; flex-wrap:wrap; gap:.2rem; color:var(--text,CanvasText)}
+.ardoisix-drawing-preview img {background:#fff; border-radius:4px}
+.ardoisix-drawing-preview .drawing-tools {display:flex; align-items:center; flex-wrap:wrap; gap:.2rem; color:inherit}
 .ardoisix-drawing-preview .drawing-tools button {border:0; background:transparent; color:inherit; min-width:32px; min-height:32px; cursor:pointer; border-radius:4px}
 .ardoisix-drawing-preview .drawing-tools button:hover {background:var(--hover,#92a8b930)}
 .ardoisix-drawing-preview button:focus-visible {outline:2px solid var(--accent,#92a8b9)}
