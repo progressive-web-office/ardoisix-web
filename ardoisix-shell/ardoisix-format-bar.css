@@ -1,0 +1,46 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Keep the original command source out of the layout. */
+.doc-editor > .toolbar.ardoisix-pwo-toolbar { display: none !important; }
+/* Modes of the format bar: hidden, or shown while the caret is in the note only, which on
+   a phone is just above the on-screen keyboard (see the phone layout). */
+body[data-format-bar=hidden] .ardoisix-format-bar,
+body[data-format-bar=typing] .note-pane:not(:focus-within) .ardoisix-format-bar,
+body.ardoisix-phone[data-format-bar=typing]:not(.ardoisix-keyboard) .ardoisix-format-bar { display: none !important; }
+.ardoisix-format-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ardoisix-wiki-picker { z-index: 1100; }
+.ardoisix-tools { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; width: 100%; }
+.ardoisix-tools li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; }
+.ardoisix-tools li:hover { background: color-mix(in srgb, var(--accent, #92A8B9) 12%, transparent); }
+.ardoisix-tools label { flex: 1; display: flex; align-items: center; gap: 6px; }
+.ardoisix-wiki-picker [role=option]:first-child { color: inherit; font-style: normal; }
+body.ardoisix-phone.ardoisix-keyboard .note-pane .ardoisix-format-bar {
+  position: fixed; z-index: 35; left: env(safe-area-inset-left); right: env(safe-area-inset-right); top: auto;
+  bottom: var(--ardoisix-keyboard); margin: 0; padding: 4px 8px; border-top: 1px solid var(--border);
+  background: var(--bg, Canvas); box-shadow: 0 -4px 12px rgb(0 0 0 / .15);
+}
+body.ardoisix-phone.ardoisix-keyboard :is(.doc-scroll, .note-source) { padding-bottom: 64px; }
+.note-pane .ardoisix-format-bar {flex-shrink:0}
+.ardoisix-format-bar > * {flex-shrink:0}
+.ardoisix-drawing-preview {margin:.75rem 0}
+.ardoisix-drawing-preview img {display:block;max-width:100%;max-height:24rem}
+.note-pane .ardoisix-drawing-source {display:none}
+.ardoisix-drawing-preview button {margin:.25rem .25rem .25rem 0}
+
+.ardoisix-note-more { padding-inline: .55rem; font-size: 1.1rem; line-height: 1; }
+.ardoisix-note-menu {
+  position: fixed; z-index: 1000; display: grid; min-width: 17rem; max-height: calc(100vh - 16px); overflow: auto; padding: .3rem;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .25);
+}
+.ardoisix-note-menu button {
+  display: grid; grid-template-columns: 1.2rem 1fr auto; align-items: center; gap: .4rem; padding: .38rem .6rem .38rem .3rem;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.ardoisix-note-menu button:hover:not(:disabled), .ardoisix-note-menu button:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); outline: none; }
+.ardoisix-note-menu button:disabled { opacity: .45; cursor: default; }
+.ardoisix-note-menu button.danger { color: var(--danger, #b3261e); }
+.ardoisix-note-menu kbd { font: inherit; font-size: .8rem; opacity: .7; }
+.ardoisix-note-menu hr { margin: .25rem .3rem; border: 0; border-top: 1px solid var(--border); }
+.ardoisix-sketch-menu { z-index: 1000; display: flex; flex-direction: column; min-width: 14rem; padding: .25rem; background: var(--bg, #fff); color: var(--text, inherit); border: 1px solid var(--border, #d1d5db); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
+.ardoisix-sketch-menu button { text-align: start; padding: .45rem .6rem; background: none; border: 0; border-radius: 4px; }
+.ardoisix-sketch-menu button:hover, .ardoisix-sketch-menu button:focus-visible { background: var(--hover, rgb(0 0 0 / .06)); }

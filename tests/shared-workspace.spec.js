@@ -126,3 +126,23 @@ test('MODULE-015 rejects a different KDBX identity, a stale generation and a can
   })
   expect(result).toEqual([true,false,'cancelled',true])
 })
+
+test('MODULE-016 drawings are create-only files guarded by the originating note revision, covered by backup',async ({page})=>{
+  await page.goto('./')
+  const result=await page.evaluate(async()=>{
+    const store=await (await import('/src/storage.js')).connect()
+    const vault=await store.createVault('Atelier','clear')
+    const note=await vault.create('Source')
+    const original='<ink xmlns="http://www.w3.org/2003/InkML"/>'
+    const path='Dessins/Trait.inkml'
+    const guard={noteId:note.noteId,baseRevision:note.revision}
+    const stale=await vault.createDrawingFile(path,original,{...guard,baseRevision:'obsolete'})
+    const saved=await vault.createDrawingFile(path,original,guard)
+    const exists=await vault.createDrawingFile(path,'changed',guard)
+    const data=await store.backupVault(vault.descriptor.id)
+    const {readClearBackup}=await import('/src/vault-backup.js')
+    const restored=await readClearBackup(data.blob)
+    return [stale.kind,saved.kind,exists.kind,restored.records.find(r=>r.path===path)?.source]
+  })
+  expect(result).toEqual(['conflict','created','exists','<ink xmlns="http://www.w3.org/2003/InkML"/>'])
+})

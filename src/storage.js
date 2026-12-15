@@ -151,12 +151,13 @@ export async function connect() {
       snapshot=working
       return outcome
     }
-    function createDocument(path,source) {
+    function createDocument(path,source,origin) {
       if (typeof path!=='string' || path.length>1024 || path!==path.normalize('NFC') ||
           path.split('/').some(part=>!part.trim() || part==='.' || part==='..' || /[\\\p{Cc}]/u.test(part)) ||
-          !(encrypted ? /\.md$/ : /\.(md|base|canvas)$/).test(path) || typeof source!=='string' || source.length>PORTABLE_LIMIT)
+          !(encrypted ? /\.md$/ : /\.(md|base|canvas|svg|inkml)$/).test(path) || typeof source!=='string' || source.length>PORTABLE_LIMIT)
         return {kind:'invalid'}
       return change(model=>{
+        if (origin && !model.records.some(note=>note.noteId===origin.noteId && note.revision===origin.baseRevision)) return {kind:'conflict'}
         const target=path.toLowerCase()
         for (const note of model.records) {
           const other=note.path.toLowerCase()
@@ -194,6 +195,11 @@ export async function connect() {
         return createDocument(name+'.md','')
       },
       createDocument,
+      ...(!encrypted && {createDrawingFile(path,source,origin) {
+        if (!origin?.noteId || !origin.baseRevision || !/\.(svg|inkml)$/.test(path) ||
+            typeof source !== 'string' || new Blob([source]).size > 2*1024*1024) return {kind:'invalid'}
+        return createDocument(path,source,origin)
+      }}),
       write({noteId,baseRevision,source}) {
         return change(model=>{
           const note=model.records.find(n=>n.noteId===noteId)

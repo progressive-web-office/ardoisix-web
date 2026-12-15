@@ -3,6 +3,7 @@ export interface WorkspaceHost {
   list(): WorkspaceNote[]
   openVaultActions?(): void
   documentKinds?: string[]
+  createDrawingFile?(path:string,source:string,origin:{noteId:string;baseRevision:string}): Promise<{kind:string;path?:string}>
   createDocument?(path:string,source:string): Promise<{kind:string;noteId?:string;path?:string;revision?:string}>
   queryBase?(definition:string,options:{view?:string;path?:string}):Promise<unknown>
   listIndexable(): string[]

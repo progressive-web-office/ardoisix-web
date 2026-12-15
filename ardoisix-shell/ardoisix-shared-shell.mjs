@@ -7,6 +7,7 @@ import {dailyPatch,dailySettings} from './ardoisix-daily-model.mjs'
 import {mountBrowserDock} from './browser-dock.mjs'
 import {mountSharedRightPanel} from './ardoisix-shared-right-panel.mjs'
 import {notebookSnapshot} from './discovery.js'
+import {createBrowserNoteMedia} from './browser-note-media.mjs'
 import modules from './modules.js'
 import {chunkExplorer} from './ardoisix-chunks.js'
 
@@ -19,11 +20,13 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
   let panel, dock, workbench, workspace, disposed = false
   const preferences={}
   const supports=kind=>host.documentKinds?.includes(kind)===true
-  const viewFile=path=>supports('canvas') && path.endsWith('.canvas') ? 'canvas' : supports('base') && path.endsWith('.base') ? 'base' : null
+  const drawingFile = path => /\.(inkml|svg)$/i.exec(path)?.[1].toLowerCase()
+  const viewFile=path=>supports(drawingFile(path)) ? drawingFile(path) : supports('canvas') && path.endsWith('.canvas') ? 'canvas' : supports('base') && path.endsWith('.base') ? 'base' : null
   const epoch=crypto.randomUUID()
   const active=()=>!disposed && globalThis.ardoisixVault===vault
   async function showViewFile(container,source,path,update) {
     try {
+      if (supports(drawingFile(path))) return media.showFile(container,source,drawingFile(path),update)
       if (viewFile(path)==='canvas') return await mountCanvas(container,source,{path,update})
       let generation=0
       async function draw(view) {
@@ -38,10 +41,12 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
       await draw(null)
     } catch {if (active() && container.isConnected) container.textContent='Ouverture du document impossible.'}
   }
-  const vault = Object.freeze({...capabilities,name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
+  const embed = await import(modules.fs)
+  const media = createBrowserNoteMedia(embed, host, active, text => { document.getElementById('status').textContent = text })
+  const vault = Object.freeze({...capabilities,...media.hooks,name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
   globalThis.ardoisixVault = vault
   try {
-    const fs = await import(modules.fs)
+    const fs = embed
     chunkExplorer(fs.Explorer)
     const {mountNotebook} = await import('./shell.js')
     workspace = await mountNotebook(host)
@@ -61,6 +66,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
       dispose() {
         if (disposed) return
         disposed = true
+        media.dispose()
         revokeCanvasPreviews()
         workbench.dispose()
         dock.dispose()
@@ -75,6 +81,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
     }
   } catch (error) {
     disposed = true
+    media.dispose()
     workbench?.dispose()
     dock?.dispose()
     panel?.dispose()

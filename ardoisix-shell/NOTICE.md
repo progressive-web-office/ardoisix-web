@@ -26,3 +26,9 @@ the same workbench. Browser adapters live in `browser-workbench.mjs` and
 `browser-dock.mjs`.
 The shared surfaces with host-supplied shortcut labels are from extraction
 `130d66f4a875ae39595862464944c5c623db46ed`.
+
+The note actions, format bar, title and note picker models, ink model and
+recorded/ordinal replay controls originate in Ardoisix native (source tree
+`be4ad65047ca4ae30234a96b4af1565b15a96e81`). Files retain their original
+copyright and AGPL-3.0-or-later identifiers. The browser adapters implement
+document and vault lifetimes, scoped creation and rendering for this host.

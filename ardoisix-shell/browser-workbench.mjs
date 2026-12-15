@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {mountNoteMenu} from './ardoisix-note-menu.js'
+import {configureFormatBars} from './ardoisix-format-bar.js'
 import {mountPhone} from './ardoisix-phone.js'
 import {mountRibbon} from './ardoisix-shared-ribbon.js'
 import {openStartDocument} from './ardoisix-start-documents.mjs'
@@ -12,6 +14,7 @@ import {THEMES, themeCss} from './ardoisix-themes.mjs'
 
 const source = 'https://github.com/progressive-web-office/ardoisix-web'
 const pwo = 'https://github.com/progressive-web-office/progressive-web-office.github.io'
+
 
 export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,openPalette}) {
   const apple = /Mac|iPad|iPhone/.test(navigator.platform)
@@ -57,7 +60,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     void openPalette(document.body,commands.filter(command=>command.id!=='commandPalette' && (command.id!=='saveNote' || !document.getElementById('save').disabled)),{label:'Palette de commandes',placeholder:'Rechercher une commande…'})
   }
   const run=id=>commands.find(command=>command.id===id)?.run()
-  const commonPrefs=new Set(['ribbon','ribbonLayout','ribbonHidden','backlinksInNote',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
+  const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
   const read=row=>commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
   const visible = new Set(['version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
   const settings = createSettingsWindow({
@@ -74,7 +77,9 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     write:async(row,value)=>{
       if (commonPrefs.has(row.id)) {
         preferences[row.id]=value
-        if (row.id.startsWith('ribbon')) {
+        if (row.id === 'formatBar' || row.id === 'formatBarItems') {
+          configureFormatBars({mode:preferences.formatBar,items:preferences.formatBarItems})
+        } else if (row.id.startsWith('ribbon')) {
           ribbon.setVisible(read({id:'ribbon'}));ribbon.render()
           document.body.classList.toggle('ardoisix-ribbon-hidden',!read({id:'ribbon'}))
         } else if (row.id==='backlinksInNote') panel.refresh()
@@ -134,7 +139,11 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     return true
   }
   document.addEventListener('keydown',handleShortcut,{capture:true,signal:lifetime.signal})
+  const noteMenu=mountNoteMenu({shell,kind:'web',allowTitleRename:false,
+    find:replace=>vault.findInEditor(replace),
+    say:text=>{document.getElementById('status').textContent=text}})
   return {settings,about,start,handleShortcut,dispose(){
+    noteMenu?.dispose()
     lifetime.abort();ribbon.dispose();button.remove();start.dispose();settings.dispose();about.dispose();theme.remove()
   }}
 }
