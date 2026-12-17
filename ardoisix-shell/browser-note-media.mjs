@@ -3,7 +3,7 @@
 import {mountDrawingActions} from './ardoisix-drawing-actions.mjs'
 import {wikiRanges} from './wiki-panel.js'
 import {mountFormatBar} from './ardoisix-format-bar.js'
-import {annotateCode} from './ardoisix-code.js'
+import {annotateCode, captureDailyEditor} from './ardoisix-code.js'
 import {EMPTY_INK} from './ardoisix-ink-model.mjs'
 import {mountRecordedInkReplay} from './ardoisix-recorded-replay.mjs'
 import {mountInkReplay} from './ardoisix-ink-replay.mjs'
@@ -220,6 +220,7 @@ export function createBrowserNoteMedia(embed, host, active, say) {
   function editorMounted(editor,notePath,origin) {
     const {view} = editor
     editors.set(editor.element,editor)
+    captureDailyEditor(editor)
     const keys = new WeakMap()
     let nextKey = 0
     const plugin = new embed.Plugin({props:{decorations(state) {
