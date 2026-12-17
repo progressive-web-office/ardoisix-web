@@ -106,3 +106,25 @@ changes during creation the saved drawing is kept and the draft is preserved.
 Clear backups with SVG or InkML documents use `ardoisix/clear-backup/2`.
 The original clear backup format remains readable. The encrypted notes/1
 profile stores inline drawings in the note, using its existing Markdown field.
+
+### Note titles, drawing links and extension settings
+
+The shared desktop title control calls the browser vault's revision-checked rename operation, including for portable notes/1. Editing a title keeps the note ID. Other notes' links are currently unchanged. A generated drawing link keeps its Markdown spelling and previews its local InkML or SVG in visual and reading modes. The editor for that drawing is reachable from its preview. Hosts can supply `openTitleFilter` to expose the bundled declarative title filter through shared settings.
+
+### Local source folders and public repositories
+
+In **Mes coffres**, open **Ouvrir un dossier de notes**, select or drop the complete directory and confirm the local name. The browser stores an unencrypted copy, including opaque files. Markdown opened by itself does not grant access to neighbouring files. The selection API supplies files, without empty directories, filesystem permissions or timestamps. Git worktrees can be opened as local folders. Browser vault backup and restore retain each imported path and the bytes of unedited files. Network previews of opaque attachments are disabled.
+
+**Ouvrir un dépôt GitHub ou GitLab** reads a public repository at a branch or commit on github.com/gitlab.com. The adapters resolve the commit, read the full tree and verify the Git object hash of every file. Unsupported links, submodules, LFS pointers, executable modes, invalid Markdown encoding or size limits reject the import. The common limits are 10,000 files, 16 MiB per file and 32 MiB for the combined payload. The GitLab adapter needs its file metadata headers exposed to the browser. SHA-1 object names are supported.
+
+For incoming changes, select the existing vault, reselect the same source, and use **Comparer avec le coffre sélectionné…**. The comparison shows additions, edits and removals. Applying checks the same local generation inside the transaction. If a local edit exists, import a separately named copy. This does not push a commit or merge diverging branches. Git SSH, private repository credentials and outbound tree synchronisation are outside this adapter. KDBX notes/1 remains a Markdown-only profile.
+
+The source-tree binary and JS adapter are built from [ardoisix-core](https://github.com/progressive-web-office/ardoisix-core/tree/d23360dd1995a4ccbbcbdfeaec199994ff65cd6b/crates/ardoisix-source-tree); see `src/source-tree/PROVENANCE.json` and `LICENSES/ardoisix-source-tree.txt`. Source trees, ambiguous Unicode paths and note-relative references are validated by the same Rust implementation on native and WASM. The GitHub snapshot transport and verifier originate in the Ardoisix repository snapshot contribution (6505607, AGPL-3.0-or-later); the verifier also accepts GitLab namespaces here.
+
+### Copier des fichiers entre coffres
+
+Dans **Mes coffres → Copier des fichiers entre coffres**, choisissez deux coffres non chiffrés sur cet appareil, puis les fichiers et leurs pièces jointes. **Tout sélectionner** conserve l’arborescence complète des fichiers. La confirmation copie les versions enregistrées aux mêmes chemins. Une collision de chemin ou une modification de l’un des coffres depuis la préparation refuse toute la copie.
+
+Pour les adaptateurs, `transferInventory(from)` retourne les chemins et la génération du coffre choisi. `prepareTransfer({from,to,paths,sourceGeneration,mode})` capture aussi la génération de destination. Son résultat `prepared` fournit `count` et une méthode `apply()` à usage unique. L’acquittement `copied` comprend la nouvelle génération de destination et suit la fin de la transaction IndexedDB. Chaque note copiée reçoit une identité indépendante. Les deux modes acceptés sont `copy` et `move`. Pour `move`, cet adaptateur renvoie `copied-source-retained` après la copie. Le retrait exige encore un inventaire fiable des références et la coordination des brouillons dans les autres fenêtres. Le menu présente uniquement la copie. Un coffre chiffré renvoie `unsupported`. Une génération périmée renvoie `conflict`, une collision `collision` et une sélection invalide `refused`.
+
+Click or tap a linked InkML or SVG drawing to open its actions. Keyboard users can focus the preview and press Enter or Space. A successfully rendered drawing replaces its generated caption in the visual and reading views. Custom captions, unavailable links and the Markdown source remain available. Editing mode can remove the selected occurrence in one undoable edit. Deleting the underlying file requires a separate confirmation and leaves its references in the notes.

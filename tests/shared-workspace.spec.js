@@ -146,3 +146,44 @@ test('MODULE-016 drawings are create-only files guarded by the originating note 
   })
   expect(result).toEqual(['conflict','created','exists','<ink xmlns="http://www.w3.org/2003/InkML"/>'])
 })
+
+for(const kind of ['clear','encrypted']) test('rename with revision in '+kind+' vault',async ({page})=>{
+  await page.goto('./')
+  const result=await page.evaluate(async kind=>{
+    const db=await (await import('/src/storage.js')).connect()
+    const secret='Synthetic passphrase'
+    const vault=await db.createVault('Atelier',kind,secret)
+    const a=await vault.createDocument('Notes/A.md','Original')
+    await vault.createDocument('Notes/B.md','B')
+    const rename=(name,baseRevision=a.revision)=>vault.renameNote({noteId:a.noteId,baseRevision,name})
+    const duplicate=await rename('B'),escape=await rename('../C')
+    const moved=await rename('Archives/C')
+    const stale=await rename('D')
+    const opened=(await db.unlock(vault.descriptor.id,secret)).read(a.noteId)
+    db.close()
+    return [duplicate.kind,escape.kind,moved.kind,stale.kind,opened.path,opened.source,opened.revision===moved.revision]
+  },kind)
+  expect(result).toEqual(['exists','invalid','renamed','conflict','Archives/C.md','Original',true])
+})
+
+test('MODULE-023 deleting a drawing rechecks its revision, type and vault lifetime',async ({page})=>{
+  await page.goto('./')
+  const result=await page.evaluate(async ()=>{
+    const {connect}=await import('/src/storage.js')
+    const db=await connect()
+    try {
+      const first=await db.createVault('Carnet','clear')
+      const note=await first.create('Source')
+      const origin={noteId:note.noteId,baseRevision:note.revision}
+      const drawing=await first.createDrawingFile('Dessins/A.inkml','<ink/>',origin)
+      const other=await db.unlock(first.descriptor.id)
+      const saved=await other.write({noteId:drawing.noteId,baseRevision:drawing.revision,source:'<ink><!-- revision 2 --></ink>'})
+      const old=await first.deleteDrawingFile({noteId:drawing.noteId,baseRevision:drawing.revision})
+      const revoked=await first.deleteDrawingFile({noteId:drawing.noteId,baseRevision:saved.revision},()=>false)
+      const wrongType=await first.deleteDrawingFile(origin)
+      const reopened=await db.unlock(first.descriptor.id)
+      return [old.kind,revoked.kind,wrongType.kind,reopened.read(drawing.noteId).source,reopened.list().length]
+    } finally {db.close()}
+  })
+  expect(result).toEqual(['conflict','refused','refused','<ink><!-- revision 2 --></ink>',2])
+})

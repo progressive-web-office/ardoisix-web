@@ -44,3 +44,12 @@ body.ardoisix-phone.ardoisix-keyboard :is(.doc-scroll, .note-source) { padding-b
 .ardoisix-sketch-menu { z-index: 1000; display: flex; flex-direction: column; min-width: 14rem; padding: .25rem; background: var(--bg, #fff); color: var(--text, inherit); border: 1px solid var(--border, #d1d5db); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
 .ardoisix-sketch-menu button { text-align: start; padding: .45rem .6rem; background: none; border: 0; border-radius: 4px; }
 .ardoisix-sketch-menu button:hover, .ardoisix-sketch-menu button:focus-visible { background: var(--hover, rgb(0 0 0 / .06)); }
+
+.ardoisix-drawing-preview .drawing-surface {display:block; padding:0; border:0; background:#fff; margin:0; cursor:pointer; max-width:100%; border-radius:4px; overflow:hidden}
+.ardoisix-drawing-preview img {background:#fff; border-radius:4px}
+.ardoisix-drawing-preview .drawing-tools {display:flex; align-items:center; flex-wrap:wrap; gap:.2rem; color:inherit}
+.ardoisix-drawing-preview .drawing-tools button {border:0; background:transparent; color:inherit; min-width:32px; min-height:32px; cursor:pointer; border-radius:4px}
+.ardoisix-drawing-preview .drawing-tools button:hover {background:var(--hover,#92a8b930)}
+.ardoisix-drawing-preview button:focus-visible {outline:2px solid var(--accent,#92a8b9)}
+@media (pointer:coarse) {.ardoisix-drawing-preview .drawing-tools button {min-width:44px;min-height:44px}}
+.ardoisix-linked-drawing[data-hide-label] + a[href] {display:none!important}

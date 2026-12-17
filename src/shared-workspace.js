@@ -36,10 +36,48 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
   function requireCurrent() {
     if (!current || !container.isConnected) throw new Error('Vault closed')
   }
+  const downloads=new Map()
+  function releaseDownload(url) {
+    clearTimeout(downloads.get(url))
+    downloads.delete(url)
+    URL.revokeObjectURL(url)
+  }
+  async function readAttachment(note,reference) {
+    requireCurrent()
+    const result=await vault.readAttachment(note,reference)
+    requireCurrent()
+    return result
+  }
   // The trusted shell receives note operations only, never the password,
   // the IndexedDB connection, or a method to open a different vault.
   const host={
     openVaultActions() {requireCurrent();menu.open=true;actions.querySelector('button:not([hidden])').focus()},
+    ...(vault.image && {resolveImage(note,reference) {requireCurrent();return vault.image(note,reference)}}),
+    ...(vault.readAttachment && {
+      readAttachment, attachmentModes:['tab','download'],
+      getAttachmentMode() {
+        requireCurrent()
+        return localStorage.getItem('ardoisix.attachmentOpen')==='download' ? 'download' : 'tab'
+      },
+      setAttachmentMode(mode) {
+        requireCurrent()
+        if (!['tab','download'].includes(mode)) return false
+        localStorage.setItem('ardoisix.attachmentOpen',mode)
+        return true
+      },
+      async downloadAttachment(note,reference,valid) {
+        const media=await readAttachment(note,reference)
+        if (!media || !valid()) return false
+        const url=URL.createObjectURL(new Blob([media.bytes],{type:media.mediaType}))
+        downloads.set(url,setTimeout(()=>releaseDownload(url),60000))
+        const link=document.createElement('a')
+        link.href=url
+        link.download=media.path.split('/').at(-1)
+        work.append(link)
+        try {link.click()} finally {link.remove()}
+        return true
+      }
+    }),
     list() {requireCurrent();return vault.list()},
     listIndexable() {requireCurrent();return vault.list().filter(note=>/\.md$/i.test(note.path)).map(note=>note.noteId)},
     read(id) {requireCurrent();return vault.read(id)},
@@ -49,11 +87,18 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
       createDocument(path,source) {requireCurrent();return vault.createDocument(path,source)},
       queryBase(definition,options) {requireCurrent();return queryStoredBase(vault,definition,options,listeners.signal)}
     } : {}),
+    ...(vault.renameNote && {
+      canMutateNote(id) {requireCurrent();return /\.md$/i.test(vault.read(id).path ?? '')},
+      renameNote(args) {requireCurrent();return vault.renameNote(args)}
+    }),
+    ...(vault.deleteDrawingFile && {deleteDrawingFile(args) {requireCurrent();return vault.deleteDrawingFile(args,()=>current && container.isConnected)}}),
     ...(vault.createDrawingFile && {createDrawingFile(path,source,origin) {requireCurrent();return vault.createDrawingFile(path,source,origin)}}),
     write(update) {requireCurrent();return vault.write(update)}
   }
   function release() {
     current=false
+    for (const url of downloads.keys()) releaseDownload(url)
+    vault.releaseImages?.()
     listeners.abort()
     pane?.dispose()
     container.replaceChildren()
@@ -98,6 +143,8 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
     }
   } catch {
     current=false
+    for (const url of downloads.keys()) releaseDownload(url)
+    vault.releaseImages?.()
     container.replaceChildren()
     status('Échec du chargement de l’espace de travail. Vous pouvez ouvrir l’éditeur Markdown simple.')
   } finally {actions.inert=false}

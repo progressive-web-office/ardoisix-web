@@ -41,3 +41,9 @@ new files. Omit `--check` to regenerate the inventories for a release.
 The phone controller in `ardoisix-shell/ardoisix-phone.js` comes from Ardoisix native revision `1202fea23e605d91087757e881aded5fb1a66ab8`. Its stylesheet contains the Phone layout section of that revision's workbench CSS. Both are included in the shared source checksum manifest. Browser-specific side-panel selection and vault navigation live in the browser adapters.
 
 The note-footer renderer, link highlighting model and note-footer CSS also come from that native revision. The renderer accepts an active pane lookup and can release its timers and listeners on unmount. The browser adapter supplies contexts from the unlocked notebook and resolves incoming links through PWO.
+
+The shared media pane, tab transitions and styling are based on the Ardoisix
+native attachment-tab implementation at revision
+`7d5e88a670d679e076df9cf8072075a5824c0124`. The shared settings row is
+filtered by host capabilities. The browser's scoped read and download adapters
+are implemented in this repository.

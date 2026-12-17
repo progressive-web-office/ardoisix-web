@@ -247,7 +247,7 @@ export function createNotePane(initial, {reader,writer,rich,html,model}, context
       }
     }
     for (const control of fragment.querySelectorAll('button,input,textarea,select')) control.disabled = true
-    globalThis.ardoisixVault?.readerRendered?.(fragment)
+    globalThis.ardoisixVault?.readerRendered?.(fragment,context.fileName())
     article = document.createElement('article')
     article.className = 'note-reading doc-page'
     article.setAttribute('aria-label','Lecture de la note')
