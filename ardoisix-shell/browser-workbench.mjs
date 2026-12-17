@@ -61,10 +61,10 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
   }
   const run=id=>commands.find(command=>command.id===id)?.run()
   const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
-  const read=row=>commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
-  const visible = new Set(['bundledTitleFilter','version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
+  const read=row=>row.id==='attachmentOpen' ? shell.host.getAttachmentMode?.() ?? 'tab' : commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
+  const visible = new Set(['attachmentOpen','bundledTitleFilter','version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
   const settings = createSettingsWindow({
-    apple,shortcutText,context:{bundledTitleFilter:typeof vault.openTitleFilter === 'function',name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
+    apple,shortcutText,context:{attachmentModes:shell.host.attachmentModes,bundledTitleFilter:typeof vault.openTitleFilter === 'function',name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
     inline:{openTitleFilter() {
       const dialog=document.getElementById('ardoisix-settings')
       dialog.addEventListener('close',()=>vault.openTitleFilter(),{once:true})
@@ -80,6 +80,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
       return [...folders].sort()
     },
     write:async(row,value)=>{
+      if (row.id==='attachmentOpen') return shell.host.setAttachmentMode?.(value) === true
       if (commonPrefs.has(row.id)) {
         preferences[row.id]=value
         if (row.id === 'formatBar' || row.id === 'formatBarItems') {

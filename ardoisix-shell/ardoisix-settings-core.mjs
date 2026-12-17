@@ -45,7 +45,7 @@ export function toggleModule(disabled, id, on) {
   return on ? rest : [...rest, id]
 }
 
-export const DEVICE_DEFAULTS = Object.freeze({language: 'system', theme: 'system', style: 'slate', accent: null, customThemes: [], customStyle: null, startRecent: true, textSize: 16, inkWidth: 'full', embedBackground: 'light', zoom: 100, ribbon: true, ribbonLayout: null, ribbonHidden: [], markdownSyntax: true,
+export const DEVICE_DEFAULTS = Object.freeze({attachmentOpen: 'tab', language: 'system', theme: 'system', style: 'slate', accent: null, customThemes: [], customStyle: null, startRecent: true, textSize: 16, inkWidth: 'full', embedBackground: 'light', zoom: 100, ribbon: true, ribbonLayout: null, ribbonHidden: [], markdownSyntax: true,
   formatBar: 'always', formatBarItems: null, autosave: true, baseBlocks: 'auto'})
 export const VAULT_DEFAULTS = Object.freeze({
   sort: 'asc', autoReveal: true, showWikiBrackets: false, readableLineLength: true, lineWidth: 88, lockAfterMinutes: 0, newNoteTemplate: '', newNoteFolder: '', templatesFolder: '', recentCount: 20, backlinksInNote: true, disabledModules: [],
@@ -81,6 +81,10 @@ const MODULE_ROWS = [
  * a command supplied by the application.
  */
 export const ROWS = [
+  {id: 'attachmentOpen', tab: 'files', section: 'Ouverture des liens', scope: 'device', type: 'choice',
+    label: 'Ouvrir les fichiers du coffre', description: 'Destination des liens vers les images matricielles, les sons et les vidéos.',
+    options: [['tab', 'Dans un onglet Ardoisix'], ['system', 'Dans l’application du système'], ['download', 'Télécharger une copie']]},
+
   {id: 'version', tab: 'general', section: 'Application', type: 'info', label: 'Version',
     description: 'Version alpha expérimentale et non auditée : gardez une copie de vos notes importantes ailleurs.',
     value: context => context.version || 'inconnue'},
@@ -260,7 +264,11 @@ export function defaultValue(row) {
 
 /** Rows visible for this vault, in catalogue order. */
 export function visibleRows(context) {
-  return ROWS.filter(row => !row.when || row.when(context))
+  return ROWS.filter(row => !row.when || row.when(context)).flatMap(row => {
+    if (row.id !== 'attachmentOpen') return [row]
+    const options = row.options.filter(([id]) => context?.attachmentModes?.includes(id))
+    return options.length > 1 ? [{...row, options}] : []
+  })
 }
 
 export function rowsOfTab(tab, context) {

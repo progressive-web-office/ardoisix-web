@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import modules from './modules.js'
+import {createAttachmentNavigation, showAttachmentEntry} from './ardoisix-attachment-tabs.mjs'
 import {createDockLayout} from './dock-layout.js'
 import {mountNoteTabs} from './notes-tabs.js'
 import {prepareTabClosure} from './tab-close.mjs'
@@ -64,8 +65,19 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   let tabs,secondaryTabs,activeGroup='main',closingTabs=false,fileBusy=false
   let mode = globalThis.ardoisixVault?.readOnly ? 'reading' : 'visual'
   let pane, session, explorer, current, navigating = false, history = [], position = -1
+  let selectionRevision=0
+  const attachments=createAttachmentNavigation({entries,group:()=>activeGroup,
+    busy:()=>life.signal.aborted || navigating || closingTabs || composing || fileBusy,
+    navigating:value=>{navigating=value},session:()=>session,save,show:showEntry})
+  const entryForPath=path=>entries.get(index.get(path)) ?? attachments.byPath(path)
+  function openAttachmentLink(href, from) {
+    if (from!==current) return false
+    const revision=selectionRevision, entry=entries.get(index.get(from)), draft=entry?.generation
+    const valid=()=>!life.signal.aborted && current===from && revision===selectionRevision && entry?.generation===draft
+    return globalThis.ardoisixVault?.openAttachmentLink?.(href,from,valid) === true
+  }
   const dock=createDockLayout($('note-tabs'),$('view'),path=>{
-    const entry=entries.get(index.get(path))
+    const entry=entryForPath(path)
     if (entry && entry.session!==session && !navigating && !closingTabs && !composing) void showEntry(entry)
   })
   const [fs,reader,writer,rich,palette,locale,html,model] = await Promise.all(['fs','reader','writer','document','palette','locale','html','model'].map(key=>import(modules[key])))
@@ -105,9 +117,9 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     dock.refresh(all.some(e=>e.group==='secondary'),activeGroup)
     for (const [group,bar] of [['main',tabs],['secondary',secondaryTabs]]) {
       const shown=dock.visible(group)
-      bar?.render(all.filter(e=>e.group===group).map(e=>({id:e.id,path:e.path,dirty:e.session?.state().dirty ?? false,pinned:e.pinned})),index.get(shown))
+      bar?.render(all.filter(e=>e.group===group).map(e=>({id:e.id,path:e.path,dirty:e.session?.state().dirty ?? false,pinned:e.pinned})),entryForPath(shown)?.id)
     }
-    for (const button of $('note-modes').children) button.disabled=!pane
+    for (const button of $('note-modes').children) button.disabled=!pane || !!entryForPath(current)?.attachment
   }
   async function saveEntry(entry) {
     const result=await entry.session.save()
@@ -146,7 +158,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
       activateWiki:(href,kind)=>follow(href,entry.path,kind),
       changeWikiFromReader:(locator,change)=>changeWikiInEditor(entry.path,locator,change),
       openLink:href=>{
-        if (globalThis.ardoisixVault?.openLink?.(href)) return true
+        if (openAttachmentLink(href,entry.path) || globalThis.ardoisixVault?.openLink?.(href)) return true
         void follow(href,entry.path);return true},
     })
     entry.session=createSaveSession({host,noteId:entry.id,opened,readDraft:()=>{
@@ -161,6 +173,8 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     entries.delete(entry.id)
   }
   function emptyEditor() {
+    ++selectionRevision
+    pane?.suspend?.()
     current=pane=session=undefined
     globalThis.ardoisixVault?.panelChanged?.()
     activeGroup='main'
@@ -174,11 +188,15 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   }
   async function showEntry(entry,at) {
     showArea('editor')
+    ++selectionRevision
+    if (pane!==entry.pane) pane?.suspend?.()
     activeGroup=entry.group
-    current=entry.path;session=entry.session;pane=entry.pane;mode=entry.mode
+    current=entry.path;session=entry.session;pane=entry.pane
+    if (!entry.attachment) mode=entry.mode
     globalThis.ardoisixVault?.panelChanged?.()
     dock.place(entry)
     pane.setMode(mode)
+    if (entry.attachment) return showAttachmentEntry(entry,{split,pathLabel:$('path'),backlinks:$('backlinks'),explorer,plugins,refresh,say})
     for (const button of $('note-modes').children) button.setAttribute('aria-pressed',String(button.dataset.mode===mode))
     split.noteOpened()
     void plugins.select(entry.id)
@@ -229,7 +247,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     if (row) selectedFolder=row.classList.contains('fs-directory') ? row.dataset.path : ''
   },capture)
   function setMode(next) {
-    if (!pane || composing || navigating) return
+    if (!pane || entryForPath(current)?.attachment || composing || navigating) return
     if (next===mode) {if (mode==='code') pane.focus();return}
     pane.setMode(next)
     mode = next
@@ -271,7 +289,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   }
   theme.onchange=()=>void configure({theme:theme.value})
   if (globalThis.ardoisixVault) globalThis.ardoisixShell=Object.freeze({configure,settings:vaults.getSettings,host,
-    notes:()=>[...index.keys()],current:()=>current,open:path=>openNote(path),
+    notes:()=>[...index.keys()],current:()=>current,open:path=>openNote(path),openAttachment:attachments.open,
     canUpdate:()=>!navigating&&!closingTabs&&!fileBusy&&!composing&&!submit.disabled&&![...entries.values()].some(e=>e.session.state().dirty||e.session.state().pending),
     inspect:path=>inspectFile(path),run:(...args)=>runFile(...args),idOf:path=>index.get(path),
     async sync(){
@@ -319,7 +337,17 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
           const to=result.path, move=path=>inside(path)?to+path.slice(from.length):path
           for (const [path,id] of [...index]) if (inside(path)) {index.delete(path);index.set(move(path),id)}
           history=history.map(move)
-          for (const entry of open) {const old=entry.path;entry.path=move(old);entry.pane.renamed();await split.catalogChanged(old,entry.path)}
+          for (const entry of open) {
+            if (entry.attachment) {
+              if (entry.session===session) emptyEditor()
+              releaseEntry(entry)
+            } else {
+              const old=entry.path
+              entry.path=move(old)
+              entry.pane.renamed()
+              await split.catalogChanged(old,entry.path)
+            }
+          }
           if (current&&inside(current)) {current=move(current);$('path').textContent=current.replace(/\.md$/i,'').split('/').join('  /  ')}
           if (from!==to) await treeStore.move(from,to).catch(()=>{})
           if (inside(selectedFolder)) selectedFolder=move(selectedFolder)
@@ -350,7 +378,11 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     if (!link) return
     event.preventDefault()
     if (link.matches('[href^="wiki:"]') && link.closest('.ProseMirror, .note-reading')) return
-    if (pane?.element.contains(link)) void follow(link.getAttribute('href'),current)
+    if (pane?.element.contains(link)) {
+      const href=link.getAttribute('href')
+      if (!event.altKey && openAttachmentLink(href,current)) event.stopPropagation()
+      else void follow(href,current)
+    }
   },capture)
   document.addEventListener('paste',e=>{if(e.clipboardData?.files.length&&!globalThis.ardoisixVault?.insertsFiles?.(e.target)){e.preventDefault();e.stopImmediatePropagation()}},capture)
   document.addEventListener('drop',e=>{if(e.dataTransfer?.files.length&&!globalThis.ardoisixVault?.insertsFiles?.(e.target)){e.preventDefault();e.stopImmediatePropagation()}},capture)
@@ -522,6 +554,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
   const treeActions=mountTreeActions($('tree'),{inspect:inspectFile,run:runFile})
   const groupEntries=group=>[...entries.values()].filter(e=>e.group===group)
   async function readable(entry) {
+    if (entry.attachment) return !life.signal.aborted && entry.pane.alive()
     const opened=await host.read(entry.id)
     return opened?.kind==='opened' && opened.noteId===entry.id
   }
@@ -586,7 +619,7 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
       const remaining=[...entries.values()].filter(e=>!result.ids.includes(e.id))
       const next=remaining.find(e=>e.id===id) ?? remaining.filter(e=>e.group===owner).at(-1) ?? remaining.at(-1)
       // Recheck the next editor's read grant before rendering its retained draft.
-      const showNext=result.ids.includes(activeId) && next && (await host.read(next.id))?.kind==='opened'
+      const showNext=result.ids.includes(activeId) && next && await readable(next)
       if (result.ids.some(key=>entries.get(key)?.session.state().dirty || entries.get(key)?.session.state().pending))
         return {ok:false,message:'Une note a changé. Vos onglets sont conservés.'}
       for (const key of result.ids) releaseEntry(entries.get(key))
@@ -642,7 +675,12 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     moves,move:moveTab,dragging:()=>draggedTab,endDrag,
     beginDrag:id=>{if (entries.has(id) && !fileBusy && !closingTabs && !composing) {draggedTab=id;return true}return false},
     drop:(id,before)=>dropTab(id,group,before),
-    select:async id=>({ok:await openNote(entries.get(id)?.path,undefined,true),message:'Ouverture refusée.'}),
+    select:async id=>{
+      const entry=entries.get(id)
+      const ok=entry?.attachment ? await attachments.select(entry,()=>entries.get(id)===entry && !life.signal.aborted)
+        : await openNote(entry?.path,undefined,true)
+      return {ok,message:'Ouverture refusée.'}
+    },
     open:async path=>({ok:await openNote(path,undefined,true,group),message:'Ouverture refusée.'}),
     list:()=>host.list(),
     create:typeof host.create==='function' ? async name=>{
@@ -724,11 +762,11 @@ async function mountWorkspace(host,vaults,changeVault,restored) {
     async prepareLeave() {
       if (navigating || closingTabs || fileBusy || composing || submit.disabled) return {ok:false,message:'Terminez l’opération en cours.'}
       for (const entry of entries.values()) {
-        if (!await saveEntry(entry)) return {ok:false,message:labels[entry.session.state().lastResult] ?? 'Sauvegarde impossible. Brouillon conservé.'}
+        if (!entry.attachment && !await saveEntry(entry)) return {ok:false,message:labels[entry.session.state().lastResult] ?? 'Sauvegarde impossible. Brouillon conservé.'}
       }
       if ([...entries.values()].some(e=>e.session.state().dirty || e.session.state().pending))
         return {ok:false,message:'Une note a changé. Votre brouillon est conservé.'}
-      return {ok:true,view:{active:current,direction:dock.direction(),shown:['main','secondary'].map(group=>dock.visible(group)),tabs:[...entries.values()].map(({path,mode,pinned,group})=>({path,mode,pinned,group}))}}
+      return {ok:true,view:{active:index.has(current)?current:undefined,direction:dock.direction(),shown:['main','secondary'].map(group=>dock.visible(group)).filter(path=>index.has(path)),tabs:[...entries.values()].filter(entry=>!entry.attachment).map(({path,mode,pinned,group})=>({path,mode,pinned,group}))}}
     },
     dispose() {
       life.abort()
