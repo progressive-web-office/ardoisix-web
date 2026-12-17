@@ -37,8 +37,8 @@ export const FORMAT_TOOLS = Object.freeze([
 ])
 
 /** Tools shown until the user chooses others: links first, the most used. */
-export const DEFAULT_FORMAT_BAR = Object.freeze(['style','bold','italic','strike','code','bullets','numbering',
-  'wikilink','link','table','equation','drawing','image','diagram','undo','redo','underline','clear','rule','find'])
+export const DEFAULT_FORMAT_BAR = Object.freeze(['wikilink', 'link', 'style', 'bold', 'italic', 'strike', 'code', 'bullets',
+  'numbering', 'table', 'equation', 'drawing'])
 
 const KNOWN = new Set(FORMAT_TOOLS.map(tool => tool.id))
 
