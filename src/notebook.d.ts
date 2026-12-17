@@ -3,6 +3,7 @@ export interface WorkspaceHost {
   list(): WorkspaceNote[]
   openVaultActions?(): void
   documentKinds?: string[]
+  resolveImage?(note:string,reference:string):{name:string;mediaType:string;data:Uint8Array}|undefined
   canMutateNote?(id:string):boolean
   renameNote?(args:{noteId:string;baseRevision:string;name:string}): Promise<{kind:string;noteId?:string;revision?:string;path?:string}>
   createDrawingFile?(path:string,source:string,origin:{noteId:string;baseRevision:string}): Promise<{kind:string;path?:string}>

@@ -40,6 +40,7 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
   // the IndexedDB connection, or a method to open a different vault.
   const host={
     openVaultActions() {requireCurrent();menu.open=true;actions.querySelector('button:not([hidden])').focus()},
+    ...(vault.image && {resolveImage(note,reference) {requireCurrent();return vault.image(note,reference)}}),
     list() {requireCurrent();return vault.list()},
     listIndexable() {requireCurrent();return vault.list().filter(note=>/\.md$/i.test(note.path)).map(note=>note.noteId)},
     read(id) {requireCurrent();return vault.read(id)},
@@ -58,6 +59,7 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
   }
   function release() {
     current=false
+    vault.releaseImages?.()
     listeners.abort()
     pane?.dispose()
     container.replaceChildren()
@@ -102,6 +104,7 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
     }
   } catch {
     current=false
+    vault.releaseImages?.()
     container.replaceChildren()
     status('Échec du chargement de l’espace de travail. Vous pouvez ouvrir l’éditeur Markdown simple.')
   } finally {actions.inert=false}
