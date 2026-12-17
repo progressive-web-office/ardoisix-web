@@ -106,3 +106,7 @@ changes during creation the saved drawing is kept and the draft is preserved.
 Clear backups with SVG or InkML documents use `ardoisix/clear-backup/2`.
 The original clear backup format remains readable. The encrypted notes/1
 profile stores inline drawings in the note, using its existing Markdown field.
+
+### Note titles, drawing links and extension settings
+
+The shared desktop title control calls the browser vault's revision-checked rename operation, including for portable notes/1. Editing a title keeps the note ID. Other notes' links are currently unchanged. A generated drawing link keeps its Markdown spelling and previews its local InkML or SVG in visual and reading modes. The editor for that drawing is reachable from its preview. Hosts can supply `openTitleFilter` to expose the bundled declarative title filter through shared settings.

@@ -24,6 +24,13 @@ export function encryptedModel(db) {
       records.push({noteId:entry.uuid.id,path,source,revision})
       return entry.uuid.id
     },
+    rename(note,path,revision) {
+      const entry=group.entries.find(e=>e.uuid.id===note.noteId)
+      entry.fields.set('Title',path)
+      entry.fields.set('Revision',revision)
+      entry.times.update()
+      Object.assign(note,{path,revision})
+    },
     update(note,source,revision) {
       const entry=group.entries.find(e=>e.uuid.id===note.noteId)
       entry.fields.set('Notes',protectedText(source))
