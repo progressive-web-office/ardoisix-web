@@ -4,6 +4,8 @@ import {askVaultRemoval} from './vault-removal.js'
 import {connect} from './storage.js'
 import {openSharedWorkspace} from './shared-workspace.js'
 import {openWorkspace} from './workspace.js'
+import {mountSourcePicker} from './source-picker.js'
+import {mountTransferPicker} from './vault-transfer-picker.js'
 import './picker.css'
 import './notebook.css'
 
@@ -124,6 +126,8 @@ export async function mountNotebook(root,{home,mountWorkspace,initialVaultId}={}
   }
   const importer=find('.aw-transfer form')
   const gate=find('.aw-gate')
+  mountSourcePicker(gate,async (name,files,origin)=>enter(await storage.importFolder(name,files,origin),''),status,storage.prepareFolderRefresh,()=>create ? null : select.value)
+  mountTransferPicker(gate,storage)
   const removeButton=find('.aw-remove')
   removeButton.onclick=async()=>{
     if (gate.inert || create) return

@@ -9,6 +9,7 @@ import {mountSharedRightPanel} from './ardoisix-shared-right-panel.mjs'
 import {notebookSnapshot} from './discovery.js'
 import {createBrowserNoteMedia} from './browser-note-media.mjs'
 import modules from './modules.js'
+import {createAttachmentPane,isAttachmentReference} from './ardoisix-attachment-media.mjs'
 import {chunkExplorer} from './ardoisix-chunks.js'
 
 /** Mount once in a dedicated document. The caller owns the unlocked host and its lifetime. */
@@ -24,6 +25,30 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
   const viewFile=path=>supports(drawingFile(path)) ? drawingFile(path) : supports('canvas') && path.endsWith('.canvas') ? 'canvas' : supports('base') && path.endsWith('.base') ? 'base' : null
   const epoch=crypto.randomUUID()
   const active=()=>!disposed && globalThis.ardoisixVault===vault
+  let attachmentRequest=0
+  function openAttachmentLink(reference,from,originValid) {
+    if (!host.readAttachment || !isAttachmentReference(reference)) return false
+    const request=++attachmentRequest
+    const valid=()=>request===attachmentRequest && active() && originValid()
+    const failed=()=>{if (valid()) document.getElementById('status').textContent='Ouverture de la pièce jointe refusée.'}
+    async function open() {
+      if (host.getAttachmentMode?.()==='download' && host.downloadAttachment) {
+        if (!await host.downloadAttachment(from,reference,valid)) failed()
+        return
+      }
+      const media=await host.readAttachment(from,reference)
+      if (!valid()) return
+      const pane=media && createAttachmentPane(media,active)
+      if (!pane) {failed();return}
+      let accepted=false
+      try {
+        accepted=await globalThis.ardoisixShell.openAttachment(media.path,pane,valid)
+      } finally {if (!accepted) pane.destroy()}
+      if (!accepted) failed()
+    }
+    void open().catch(failed)
+    return true
+  }
   async function showViewFile(container,source,path,update) {
     try {
       if (supports(drawingFile(path))) return media.showFile(container,source,drawingFile(path),update)
@@ -43,7 +68,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
   }
   const embed = await import(modules.fs)
   const media = createBrowserNoteMedia(embed, host, active, text => { document.getElementById('status').textContent = text })
-  const vault = Object.freeze({...capabilities,...media.hooks,name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
+  const vault = Object.freeze({...capabilities,...media.hooks,openAttachmentLink,markdownOptions:path=>({keepImageLinks:true,exactImageReferences:true,resolveImage:ref=>host.resolveImage?.(path,ref)}),name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
   globalThis.ardoisixVault = vault
   try {
     const fs = embed

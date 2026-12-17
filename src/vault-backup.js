@@ -20,6 +20,11 @@ export function clearBackup(name,records) {
 export async function readClearBackup(file) {
   if (!file || file.size>backupLimit) throw new Error('Backup too large')
   const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()))
+  if (data?.format==='ardoisix/source-folder/1') {
+    if (Object.keys(data).some(key=>!['format','name','files'].includes(key))) throw Error('Unsupported backup')
+    const {decodeFolderBackup}=await import('./source-folder.js')
+    return {name:vaultName(data.name),...await decodeFolderBackup(data.files)}
+  }
   if (![notesOnly,withDrawings].includes(data?.format) || !Array.isArray(data.files) || data.files.length>10000 ||
       Object.keys(data).some(key=>!['format','name','files'].includes(key))) throw new Error('Unsupported backup')
   validateFiles(data.files,data.format)
