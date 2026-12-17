@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Progressive Web Office contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import {mountDrawingActions} from './ardoisix-drawing-actions.mjs'
+import {wikiRanges} from './wiki-panel.js'
 import {mountFormatBar} from './ardoisix-format-bar.js'
 import {annotateCode} from './ardoisix-code.js'
 import {EMPTY_INK} from './ardoisix-ink-model.mjs'
@@ -24,69 +26,111 @@ export function createBrowserNoteMedia(embed, host, active, say) {
     if (urls.delete(url)) URL.revokeObjectURL(url)
   }
 
-  function preview(source, language, edit) {
-    const box = document.createElement('figure')
-    box.className = 'ardoisix-drawing-preview'
-    box.contentEditable = 'false'
-    const image = new Image()
-    image.alt = language === 'inkml' ? 'Croquis' : 'Schéma SVG'
-    box.append(image)
-    if (edit) {
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.textContent = language === 'inkml' ? 'Modifier le croquis' : 'Modifier le schéma'
-      button.onclick = edit
-      box.append(button)
-    }
+  function preview(source, language, edit, linked) {
+    const box=document.createElement('figure')
+    box.className='ardoisix-drawing-preview'
+    box.contentEditable='false'
+    const image=new Image()
+    image.alt=language==='inkml' ? 'Croquis' : 'Schéma SVG'
+    const tools=document.createElement('span')
+    tools.className='drawing-tools'
+    box.append(image,tools)
     async function render() {
-      if (new Blob([source]).size > maxBytes) throw Error()
-      const svg = await embed.drawingSvg(source)
+      if (new Blob([source]).size>maxBytes) throw Error()
+      const svg=await embed.drawingSvg(source)
       if (!svg) throw Error()
       if (!active() || !box.isConnected) return
-      const url = blobUrl(svg,'image/svg+xml')
-      image.onload = image.onerror = () => release(url)
-      image.src = url
-      if (language === 'inkml') {
-        const replay = await embed.prepareInkReplay(source)
+      const url=blobUrl(svg,'image/svg+xml')
+      try { image.src=url; await image.decode() } finally {release(url)}
+      if (!active() || !box.isConnected) return
+      if (linked) {
+        const button=document.createElement('button')
+        button.type='button'
+        button.className='drawing-surface'
+        button.setAttribute('aria-label','Actions du dessin')
+        image.replaceWith(button)
+        button.append(image)
+        linked(button)
+      }
+      if (language==='inkml') {
+        const replay=await embed.prepareInkReplay(source)
         if (!active() || !box.isConnected) return
-        const options = {replay,pressurePath:embed.inkPressurePath,svg,image,parent:box,active}
+        const options={replay,pressurePath:embed.inkPressurePath,svg,image,parent:tools,active}
         if (!mountRecordedInkReplay(options)) mountInkReplay({...options,source})
+        if (tools.firstElementChild?.matches('[data-edit-drawing]')) tools.append(tools.firstElementChild)
       }
     }
-    void render().catch(() => {image.replaceWith(document.createTextNode('Aperçu indisponible. Le code source est conservé.'))})
+    if (edit) {
+      const button=document.createElement('button')
+      button.type='button';button.textContent='✎';button.dataset.editDrawing=''
+      button.title=language==='inkml' ? 'Modifier le croquis' : 'Modifier le schéma'
+      button.setAttribute('aria-label',button.title)
+      button.onclick=edit
+      tools.append(button)
+    }
+    void render().catch(()=>{
+      if (!image.complete || !image.naturalWidth) image.replaceWith(document.createTextNode('Aperçu indisponible.'))
+    })
     return box
   }
 
   function linkedPath(href,from) {
-    if (!active() || typeof from !== 'string' || typeof href !== 'string' ||
-        !/^Dessins\/[A-Za-z0-9-]+\.(inkml|svg)$/.test(href)) return undefined
-    const path = from.slice(0,from.lastIndexOf('/') + 1) + href
+    if (!active() || typeof from!=='string' || typeof href!=='string' || !/\.(inkml|svg)$/i.test(href)) return
+    const parts=href.split('/')
+    try {
+      for(let i=0;i<parts.length;i++) {
+        parts[i]=decodeURIComponent(parts[i])
+        if (!parts[i] || ['.','..'].includes(parts[i]) || /[/:\\?#\p{Cc}]/u.test(parts[i])) return
+      }
+    } catch {return}
+    const path=from.slice(0,from.lastIndexOf('/')+1)+parts.join('/')
     return globalThis.ardoisixShell?.idOf(path) ? path : undefined
   }
 
-  // Keep the authored Markdown link editable. The preview is a view of the
-  // drawing file in this notebook and never becomes part of the note model.
-  function linkedPreview(path) {
-    const holder = document.createElement('span')
-    holder.contentEditable = 'false'
-    queueMicrotask(async () => {
+  function linkedPreview({path,href,label,remove,version}) {
+    const holder=document.createElement('span')
+    holder.className='ardoisix-linked-drawing'
+    holder.dataset.drawingPath=path
+    holder.contentEditable='false'
+    queueMicrotask(async ()=>{
       if (!active() || !holder.isConnected) return
       try {
-        const shell = globalThis.ardoisixShell
-        const id = shell.idOf(path)
+        const shell=globalThis.ardoisixShell
+        const id=shell.idOf(path)
         if (!id) return
-        const result = await host.read(id)
-        if (!active() || !holder.isConnected || result.kind !== 'opened' ||
-            result.noteId !== id || shell.idOf(path) !== id) return
-        const language = path.endsWith('.inkml') ? 'inkml' : 'svg'
-        holder.append(preview(result.source,language,() => {
-          if (active() && holder.isConnected && shell.idOf(path) === id) void shell.open(path)
+        const result=await host.read(id)
+        const valid=()=>active() && holder.isConnected && shell.idOf(path)===id
+        if (!valid() || result.kind!=='opened' || result.noteId!==id) return
+        const open=()=>shell.open(path)
+        const edit=async ()=>{
+          if (!await open() || !active() || shell.current()!==path) return
+          const button=document.querySelector('#view .ardoisix-drawing-preview [data-edit-drawing]')
+          if (!button) return say('Édition indisponible.')
+          button.click()
+        }
+        holder.append(preview(result.source,path.toLowerCase().endsWith('.inkml')?'inkml':'svg',edit,trigger=>{
+          const name=path.split('/').at(-1)
+          if (['Croquis','Dessin','Schéma',name,name.replace(/\.(inkml|svg)$/i,'')].includes(label))
+            holder.dataset.hideLabel=''
+          mountDrawingActions({trigger,address:href,open,edit,remove,version,valid,say,
+            deleteFile:typeof host.deleteDrawingFile==='function' && (async ()=>{
+              const deleted=await shell.run('delete',path,{noteId:id,baseRevision:result.revision})
+              if (deleted.ok && active()) {
+                for (const element of document.querySelectorAll('.ardoisix-linked-drawing')) {
+                  if (element.dataset.drawingPath!==path) continue
+                  delete element.dataset.hideLabel
+                  element.replaceChildren()
+                }
+                say('Fichier supprimé du coffre.')
+              }
+              return deleted
+            })
+          })
         }))
-      } catch { /* The original link stays accessible when the file is unavailable. */ }
+      } catch { /* Leave the authored link visible if the file cannot be read. */ }
     })
     return holder
   }
-
   async function saveLinked(editor,target,text,origin,from) {
     const kind = embed.drawingFormat(text)
     if (!target.valid()) return say('La note a changé. Insertion annulée.')
@@ -180,17 +224,32 @@ export function createBrowserNoteMedia(embed, host, active, say) {
     let nextKey = 0
     const plugin = new embed.Plugin({props:{decorations(state) {
       const items = []
-      state.doc.descendants((node,pos) => {
+      const links=[]
+      state.doc.descendants((node,pos)=>{
         if (!node.isText) return
-        const link = node.marks.find(mark => mark.type.name === 'link')
-        const path = linkedPath(link?.attrs.href,notePath())
-        if (!path) return
-        const end = pos + node.nodeSize
-        const next = state.doc.resolve(end).nodeAfter
-        if (next?.marks.some(mark => mark.eq(link))) return
-        items.push(embed.Decoration.widget(end,() => linkedPreview(path),
-          {key:'linked-drawing:'+path,stopEvent:()=>true,ignoreSelection:true}))
+        const link=node.marks.find(mark=>mark.type.name==='link')
+        if (!link) return
+        const last=links.at(-1)
+        if (last?.end===pos && last.link.eq(link)) last.end+=node.nodeSize
+        else links.push({start:pos,end:pos+node.nodeSize,link})
       })
+      const from=notePath()
+      for (const {start,end,link} of links) {
+        const href=link.attrs.href,path=linkedPath(href,from)
+        if (!path) continue
+        const label=state.doc.textBetween(start,end)
+        items.push(embed.Decoration.widget(start,(_view,getPos)=>linkedPreview({path,href,label,
+          version:()=>view.state.doc,
+          remove:()=>{
+            if (!working(editor)) return {ok:false}
+            const range=wikiRanges(view,href).find(match=>match.from===getPos() && match.mark.eq(link))
+            if (!range || view.state.doc.textBetween(range.from,range.to)!==label) return {ok:false,message:'Le lien a changé.'}
+            view.dispatch(view.state.tr.delete(range.from,range.to).scrollIntoView())
+            view.focus()
+            return {ok:true}
+          }
+        }),{side:-1,marks:[],key:JSON.stringify([path,href,label,start]),stopEvent:()=>true,ignoreSelection:true}))
+      }
       state.doc.forEach((node,pos) => {
         if (node.attrs.style !== 'code' || !drawingLanguages.has(node.attrs.codeInfo)) return
         if (!keys.has(node)) keys.set(node,++nextKey)
@@ -250,7 +309,7 @@ export function createBrowserNoteMedia(embed, host, active, say) {
     },readerRendered(root,from) {
       for (const link of root.querySelectorAll('a[href]')) {
         const path = linkedPath(link.getAttribute('href'),from)
-        if (path) link.after(linkedPreview(path))
+        if (path) link.before(linkedPreview({path,href:link.getAttribute('href'),label:link.textContent}))
       }
       for (const img of root.querySelectorAll('img[src]')) {
         const url = img.src

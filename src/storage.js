@@ -27,7 +27,7 @@ export async function connect() {
 
   // Creation commits the descriptor AND the initial sealed/clear record together.
   // Subsequent writes compare and replace one vault's generation in a transaction.
-  function commit(id, expected, data, descriptor, generation=crypto.randomUUID()) {
+  function commit(id, expected, data, descriptor, generation=crypto.randomUUID(), valid=()=>true) {
     return new Promise((resolve,reject)=>{
       const tx=db.transaction('notebook','readwrite')
       const table=tx.objectStore('notebook')
@@ -45,6 +45,7 @@ export async function connect() {
           if (descriptor) tx.abort()
           return
         }
+        if (!valid()) return
         table.put({...data,generation},id)
         wrote=true
       }
@@ -166,12 +167,13 @@ export async function connect() {
       if (!await commit(id,undefined,data,descriptor)) throw new PortableError('name-taken')
     } else snapshot=await decode(await read(store().get(id)))
 
-    async function change(edit) {
+    async function change(edit,valid=()=>true) {
       const base=await read(store().get(id))
       const working=await decode(base)
+      if (!valid()) return {kind:'refused'}
       const outcome=edit(working)
       if (outcome.kind==='exists') {releaseImages();snapshot=working}
-      if (!['created','saved','renamed'].includes(outcome.kind)) return outcome
+      if (!['created','saved','renamed','deleted'].includes(outcome.kind)) return outcome
       if (working.assets) {
         const valid=treeApi.validate(sourceTools.entriesOf(working.records,working.assets))
         if (!valid.ok) return {kind:'invalid'}
@@ -179,7 +181,7 @@ export async function connect() {
       }
       const data=await working.encode()
       if (encrypted && data.bytes.length>PORTABLE_LIMIT) throw new PortableError('file-too-large')
-      if (!await commit(id,base.generation,data)) return {kind:'conflict'}
+      if (!await commit(id,base.generation,data,undefined,undefined,valid)) return {kind:'conflict'}
       releaseImages()
       snapshot=working
       return outcome
@@ -252,7 +254,16 @@ export async function connect() {
         })
       },
       createDocument,
-      ...(!encrypted && {createDrawingFile(path,source,origin) {
+      ...(!encrypted && {deleteDrawingFile({noteId,baseRevision},valid) {
+        return change(model=>{
+          const index=model.records.findIndex(note=>note.noteId===noteId)
+          const drawing=model.records[index]
+          if (!drawing || !/\.(svg|inkml)$/i.test(drawing.path)) return {kind:'refused'}
+          if (drawing.revision!==baseRevision) return {kind:'conflict'}
+          model.records.splice(index,1)
+          return {kind:'deleted'}
+        },valid)
+      },createDrawingFile(path,source,origin) {
         if (!origin?.noteId || !origin.baseRevision || !/\.(svg|inkml)$/.test(path) ||
             typeof source !== 'string' || new Blob([source]).size > 2*1024*1024) return {kind:'invalid'}
         return createDocument(path,source,origin)

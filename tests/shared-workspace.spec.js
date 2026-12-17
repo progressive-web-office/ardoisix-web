@@ -165,3 +165,25 @@ for(const kind of ['clear','encrypted']) test('rename with revision in '+kind+' 
   },kind)
   expect(result).toEqual(['exists','invalid','renamed','conflict','Archives/C.md','Original',true])
 })
+
+test('MODULE-023 deleting a drawing rechecks its revision, type and vault lifetime',async ({page})=>{
+  await page.goto('./')
+  const result=await page.evaluate(async ()=>{
+    const {connect}=await import('/src/storage.js')
+    const db=await connect()
+    try {
+      const first=await db.createVault('Carnet','clear')
+      const note=await first.create('Source')
+      const origin={noteId:note.noteId,baseRevision:note.revision}
+      const drawing=await first.createDrawingFile('Dessins/A.inkml','<ink/>',origin)
+      const other=await db.unlock(first.descriptor.id)
+      const saved=await other.write({noteId:drawing.noteId,baseRevision:drawing.revision,source:'<ink><!-- revision 2 --></ink>'})
+      const old=await first.deleteDrawingFile({noteId:drawing.noteId,baseRevision:drawing.revision})
+      const revoked=await first.deleteDrawingFile({noteId:drawing.noteId,baseRevision:saved.revision},()=>false)
+      const wrongType=await first.deleteDrawingFile(origin)
+      const reopened=await db.unlock(first.descriptor.id)
+      return [old.kind,revoked.kind,wrongType.kind,reopened.read(drawing.noteId).source,reopened.list().length]
+    } finally {db.close()}
+  })
+  expect(result).toEqual(['conflict','refused','refused','<ink><!-- revision 2 --></ink>',2])
+})
