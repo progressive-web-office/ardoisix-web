@@ -324,9 +324,9 @@ export function mountPhone({sides} = {}) {
     clearTimeout(toastTimer)
     toastTimer = setTimeout(() => toast.classList.remove('ardoisix-phone-toast-shown'), NOTICE)
   }
-  for (const node of [statusNode, wordsNode]) {
-    if (node) new MutationObserver(announce).observe(node, {childList: true, subtree: true, characterData: true})
-  }
+  if (statusNode) new MutationObserver(announce).observe(statusNode, {childList: true, subtree: true, characterData: true})
+  if (wordsNode) new MutationObserver(() => { if (openSheet === ribbon) showInfo() })
+    .observe(wordsNode, {childList: true, subtree: true, characterData: true})
 
   notebook.append(scrim, tabsSheet, menuButton, toast)
   const apply = () => {
