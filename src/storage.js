@@ -272,6 +272,12 @@ export async function connect() {
   return {
     close:()=>db.close(),
     listVaults:()=>catalogue(store()),
+    async transferInventory(id) {
+      return (await import('./vault-transfer.js')).transferInventory(db,id)
+    },
+    async prepareTransfer(selection) {
+      return (await import('./vault-transfer.js')).prepareTransfer(db,selection)
+    },
     async backupVault(id) {
       const table=store()
       const [all,row]=await Promise.all([catalogue(table),read(table.get(id))])
