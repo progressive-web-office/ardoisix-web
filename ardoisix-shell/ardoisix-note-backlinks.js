@@ -85,7 +85,9 @@ export function mountNoteBacklinks({load, mentions = async () => null, open, cur
     else mentionsList.replaceChildren()
     list.replaceChildren()
     const links = await load(path)
-    if (ask !== request || current() !== path || !enabled()) return
+    if (ask !== request) return
+    // Shown again before the answer came (a note switch, the setting): the next poll draws it.
+    if (current() !== path || !enabled()) { stale = true; return }
     if (!links) { list.replaceChildren(element('li', {className: 'ardoisix-note-backlinks-empty', textContent: t('Liens entrants indisponibles.')})); return }
     summary.textContent = `${t('Liens entrants')} (${links.length.toLocaleString()})`
     list.replaceChildren(...links.length ? groups(links, path, linkParts, open)

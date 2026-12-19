@@ -82,6 +82,9 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
     }
   }
 
+  // What the calendar shows: a watched change that leaves it equal keeps its buttons,
+  // so a click between pressing and releasing one is not lost.
+  let shown = ''
   function render() {
     if (destroyed) return
     const settings = readSettings()
@@ -90,6 +93,9 @@ export function mountCalendar({shell, say = () => {}, settings: readSettings = (
     const today = dayKey(new Date())
     const year = month.getFullYear()
     const index = month.getMonth()
+    const signature = JSON.stringify([year, index, today, current ?? null, [...days], settingsShown && [...shell.notes()], allowCreate(), settings, language()])
+    if (signature === shown && root.firstChild) return
+    shown = signature
     const title = new Intl.DateTimeFormat(language(), {month: 'long', year: 'numeric'}).format(month)
     const move = by => { month = new Date(year, index + by, 1); render() }
     const names = Array.from({length: 7}, (_, i) =>
