@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  # A branch with a pull request is checked by its pull request: pushes only for main.
+  push:
+    branches: [main]
+
+# A newer push to a pull request cancels the run it makes obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify the shared UI and shell manifests
+        run: python3 scripts/shared-ui-manifest.py --check
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:portable
+
+  # The acceptance tests in Chromium. Playwright's image holds the browser and its system
+  # libraries, matching @playwright/test.
+  e2e:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Nothing to fetch when the image matches @playwright/test; the browser alone otherwise.
+      - run: npx playwright install chromium
+      - run: npx playwright test

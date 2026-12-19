@@ -57,7 +57,7 @@ Import `mountNotebook` from the package and await `mountNotebook(mainElement, {h
 - **WEB-008 (Must).** When a host supplies the shared desktop workspace, the notebook shall open it against the unlocked vault, route revision-checked edits and creation to that vault, and preserve drafts if leaving fails. A workspace loading failure shall leave the simple Markdown workspace available.
 - **WEB-009 (Must).** From the vault chooser, deleting a clear or locked encrypted vault shall require its exact name and explicit confirmation. Cancellation and concurrent changes shall preserve the vault. Successful deletion shall remove only the selected local record and its catalogue entry.
 
-Run `npx playwright install chromium` then `npm test`. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
+Run `npx playwright install chromium` then `npm test`. Continuous integration (`.github/workflows/ci.yml`) checks the UI manifests, both builds and these tests in Chromium for every pull request and every push to `main`. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
 
 ## Licence and provenance
 
