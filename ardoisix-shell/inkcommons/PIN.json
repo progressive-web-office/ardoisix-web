@@ -1,0 +1,28 @@
+{
+  "coreCommit": "2ef25230554691f287888b59a254fe0811161fc2",
+  "pluginCommit": "48199b00b582592065e8b26474c3d55ecdb367c8",
+  "recognitionCommit": "c1990b892b6fcfbb74b899d9e08e11c2f7eb4197",
+  "files": {
+    "LICENSE-core.txt": "8cb34f8b62a41f00da432d282feafaecbd6f85b3e08e1841c6a2cb3fe648b3f5",
+    "LICENSE-plugin.txt": "8cb34f8b62a41f00da432d282feafaecbd6f85b3e08e1841c6a2cb3fe648b3f5",
+    "LICENSE-recognition.txt": "8cb34f8b62a41f00da432d282feafaecbd6f85b3e08e1841c6a2cb3fe648b3f5",
+    "THIRD-PARTY-LICENSES/color-convert.txt": "fa0eb15e44179d20f3fc2c7bb60835f781c278ae6774ce6ad8e21069d88e4853",
+    "THIRD-PARTY-LICENSES/color-name.txt": "7357445bac398c76c0aef75a587009fe406d40de6a79789eb5b7ecbbad317ef2",
+    "THIRD-PARTY-LICENSES/color-string.txt": "8984783ab2478bbee455f0eb6c375b5b62c57c86d4a55f6bf96dfd08e8d48a10",
+    "THIRD-PARTY-LICENSES/color.txt": "4c0844caafd3db9a4b643ea493558873710f4e9c8b257887ba066e5e80557848",
+    "THIRD-PARTY-LICENSES/fflate.txt": "805f6cb28bb8b6d3a0badd83c93bccd9671fa01a3b4b92b7042b0743325ac243",
+    "THIRD-PARTY-LICENSES/html-entities.txt": "10b2831912dc4dc91b25429511e6c74f901eebf64b625328f8fd08dd9c3cf8fe",
+    "THIRD-PARTY-LICENSES/inkcommons-recognition.txt": "8481bf68f37e1c59e5633ffaf65a967498f9ae6347ea8966a5d80dad470b47d7",
+    "THIRD-PARTY-LICENSES/node-html-better-parser.txt": "ea75e9321945b7f0bc4644da1e404ad76ce55e9bc05cae3b2f5f2d973aede83b",
+    "THIRD-PARTY-LICENSES/pako.txt": "a04665b3b2de56c66730c1f720f528175739e4104f79073614aa611da1e85539",
+    "THIRD-PARTY-LICENSES/pdf-lib-standard-fonts.txt": "45cc2bb9957ed43f5c7f5eb1912f9f670730394d614079510477cae626194649",
+    "THIRD-PARTY-LICENSES/pdf-lib-upng.txt": "c1fb8861eca211bf5aea574358aba7039396c0c1824c2a1477cc126d398efd89",
+    "THIRD-PARTY-LICENSES/pdfme-pdf-lib.txt": "f2c9fc00fdb66eb99ac156ba52d734af66d8d309f65753ae809ad34ee2883bcb",
+    "core-editor-host.js": "75124b655dacbbe80f9854e1f45425dc38cc85f2f67c25ecd4e987add7aae677",
+    "core.js": "e0f8ba139c2e5802d5e6adde53f656bd2176763feb7564d4d8fc29fbfe075533",
+    "plugin.css": "a05add39af2980489d7e32f5a97318cd80eadc2ee98f3e2a5c59a26907026635",
+    "plugin.js": "74bc9005984af2cf92e89025a513ae4aa8440e62ea40c33c3620e942e32a3973",
+    "recognition/recognizer.mjs": "4cc2040159f987512068ba3d9998707d1f0c2ab4e8c6f618edf17c64bf83ab64",
+    "recognition/recognizer.wasm": "cb127192a43a5f623c96db281dc6de3b9863571151d1f7953ee0936777cad611"
+  }
+}
