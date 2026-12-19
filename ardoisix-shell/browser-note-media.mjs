@@ -7,6 +7,8 @@ import {annotateCode, captureDailyEditor} from './ardoisix-code.js'
 import {EMPTY_INK} from './ardoisix-ink-model.mjs'
 import {mountRecordedInkReplay} from './ardoisix-recorded-replay.mjs'
 import {mountInkReplay} from './ardoisix-ink-replay.mjs'
+import {mountInkCommonsPreview} from './ardoisix-inkcommons.mjs'
+import {t} from './ardoisix-i18n.js'
 
 const drawingLanguages = new Set(['inkml','svg'])
 const maxBytes = 2 * 1024 * 1024
@@ -87,6 +89,69 @@ export function createBrowserNoteMedia(embed, host, active, say) {
     return globalThis.ardoisixShell?.idOf(path) ? path : undefined
   }
 
+  /** Asks before a file is deleted from the vault; resolves to true when the user agrees. */
+  function confirmDelete(name) {
+    return new Promise(resolve => {
+      const dialog=document.createElement('dialog')
+      dialog.className='ardoisix-inkcommons-confirm'
+      dialog.setAttribute('aria-label',t('Supprimer le fichier'))
+      const text=document.createElement('p')
+      text.textContent=t('Supprimer définitivement « {0} » du coffre ? Le lien sera retiré de cette note ; les liens des autres notes seront conservés.',[name])
+      const actions=document.createElement('div')
+      actions.className='dialog-actions'
+      const answer=value=>()=>{ dialog.close(); dialog.remove(); resolve(value) }
+      const cancel=Object.assign(document.createElement('button'),{type:'button',textContent:t('Annuler')})
+      const agree=Object.assign(document.createElement('button'),{type:'button',textContent:t('Supprimer le fichier'),className:'primary danger'})
+      cancel.onclick=answer(false); agree.onclick=answer(true)
+      dialog.addEventListener('cancel',event=>{ event.preventDefault(); answer(false)() })
+      actions.append(cancel,agree)
+      dialog.append(text,actions)
+      document.body.append(dialog)
+      dialog.showModal()
+      cancel.focus()
+    })
+  }
+
+  /**
+   * Shows a linked InkML drawing with the InkCommons plugin, as the desktop application does:
+   * the plugin may not save over the file here, so its edit button opens the drawing's own
+   * editor. Answers false when the plugin cannot show it, to show the PWO preview instead.
+   */
+  async function inkCommonsPreview({holder,path,href,id,read,remove,valid,open,edit}) {
+    const shell=globalThis.ardoisixShell
+    const current=async ()=>{
+      if (!valid()) return null
+      const now=await host.read(id)
+      return now.kind==='opened' && now.noteId===id ? now : null
+    }
+    const ready=now=>({kind:'ready',path,source:now.source,generation:String(now.revision)})
+    const linked={
+      isCurrent:async given=>String((await current())?.revision)===given?.generation,
+      load:async ()=>{ const now=await current(); return now ? ready(now) : {kind:'refused'} },
+      replace:async ()=>({kind:'refused'}),
+    }
+    const deleteFile=typeof host.deleteDrawingFile==='function' && remove ? async ()=>{
+      const now=await current()
+      if (!now || !await confirmDelete(path.split('/').at(-1))) return 'cancelled'
+      const deleted=await shell.run('delete',path,{noteId:id,baseRevision:now.revision})
+      if (!deleted.ok) { say(t('Impossible de supprimer le fichier.')); return 'failed' }
+      for (const element of document.querySelectorAll('.ardoisix-linked-drawing')) {
+        if (element.dataset.drawingPath!==path || element===holder) continue
+        delete element.dataset.hideLabel
+        element.replaceChildren()
+      }
+      return 'deleted'
+    } : undefined
+    const actions=[{label:'Ouvrir',run:open},{label:'Copier l’adresse',run:async ()=>{
+      try { await navigator.clipboard.writeText(href) } catch { say(t('Action refusée.')) }
+    }}]
+    const mounted=await mountInkCommonsPreview({holder,loaded:ready(read),target:href,notePath:shell.current?.() ?? null,linked,
+      format:text=>embed.drawingFormat(text),canReplace:false,edit:async ()=>({status:'cancelled'}),
+      remove,deleteFile,say:text=>{ if (active()) say(text) },translate:t,readOnly:false,actions,
+      otherEdit:{label:'Modifier le tracé',run:edit}})
+    return Boolean(mounted)
+  }
+
   function linkedPreview({path,href,label,remove,version}) {
     const holder=document.createElement('span')
     holder.className='ardoisix-linked-drawing'
@@ -107,6 +172,14 @@ export function createBrowserNoteMedia(embed, host, active, say) {
           const button=document.querySelector('#view .ardoisix-drawing-preview [data-edit-drawing]')
           if (!button) return say('Édition indisponible.')
           button.click()
+        }
+        if (path.toLowerCase().endsWith('.inkml')) {
+          const name=path.split('/').at(-1)
+          if (await inkCommonsPreview({holder,path,href,id,read:result,remove,valid,open,edit})) {
+            if (['Croquis','Dessin',name,name.replace(/\.inkml$/i,'')].includes(label)) holder.dataset.hideLabel=''
+            return
+          }
+          if (!valid()) return
         }
         holder.append(preview(result.source,path.toLowerCase().endsWith('.inkml')?'inkml':'svg',edit,trigger=>{
           const name=path.split('/').at(-1)
