@@ -62,6 +62,32 @@ export interface WorkspaceCapabilities {
   resolveWiki?(target: string, from: string): Promise<string | undefined>
   /** A click on a wiki link in the visual editor opens the note; Alt+click shows the link panel. */
   followWikiLinks?: boolean
+  /** The settings button opens the host's settings instead of the notebook's preferences (EMBED-033). */
+  openSettings?(): void
+  /** The command palette button and shortcut open the host's palette instead of the notebook's (EMBED-033). */
+  openCommands?(): void
+  /** Called after the user changes a setting in the notebook; not after `pane.configure` (EMBED-033). */
+  configured?(patch: object): void
+  /** true: the notebook leaves its side panels where the host docked them (EMBED-033). */
+  hostPanels?: boolean
+  /** false: the notebook mounts none of its own extensions (EMBED-033). */
+  extensions?: boolean
+  /** Paths of the notes edited last, listed first by the tab chooser (NOTE-013). */
+  recentNotes?(): string[]
+  /** Largest number of notes the note search offers (NOTE-013). */
+  noteSearchLimit?: number
+  /** Return true when the host opens a note's link (without Alt) as a file tab, through `pane.openAttachment` (EMBED-036). */
+  openAttachmentLink?(href: string, path: string): boolean
+}
+/** A host pane for a file that is not a note, shown in a note tab (EMBED-036). */
+export interface WorkspaceFilePane {
+  element: HTMLElement
+  /** false once the pane is gone; true when absent. */
+  alive?(): boolean
+  destroy?(): void
+  focus?(): void
+  /** Another tab is shown; the pane is shown again as it was. */
+  suspend?(): void
 }
 export interface WorkspacePane {
   prepareLeave(): Promise<{ok:boolean;message?:string}>
@@ -69,6 +95,8 @@ export interface WorkspacePane {
   handleShortcut?(event: KeyboardEvent): boolean
   currentNote?(): string|undefined
   openNote?(path:string): Promise<unknown>
+  /** Open a host pane for a file in a note tab; false when refused, the caller keeping its pane (EMBED-036). */
+  openAttachment?(path: string, pane: WorkspaceFilePane, valid?: () => boolean): Promise<boolean>
   /** The controller of EMBED-032. */
   notes?(): string[]
   idOf?(path: string): string|undefined
