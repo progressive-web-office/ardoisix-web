@@ -1,0 +1,888 @@
+{
+  "tags": [
+    {
+      "name": "projet",
+      "count": 3
+    },
+    {
+      "name": "projet/ardoisix",
+      "count": 5
+    },
+    {
+      "name": "Projet/PWO",
+      "count": 2
+    },
+    {
+      "name": "projet/pwo/calc",
+      "count": 1
+    },
+    {
+      "name": "été",
+      "count": 4
+    },
+    {
+      "name": "Ete",
+      "count": 1
+    },
+    {
+      "name": "école",
+      "count": 4
+    },
+    {
+      "name": "zèbre",
+      "count": 4
+    },
+    {
+      "name": "item10",
+      "count": 1
+    },
+    {
+      "name": "item2",
+      "count": 1
+    },
+    {
+      "name": "item_b",
+      "count": 1
+    },
+    {
+      "name": "item-a",
+      "count": 1
+    },
+    {
+      "name": "a//b/",
+      "count": 2
+    },
+    {
+      "name": "Œuvre",
+      "count": 1
+    },
+    {
+      "name": "ça",
+      "count": 1
+    },
+    {
+      "name": "zero",
+      "count": 0
+    }
+  ],
+  "tree": [
+    {
+      "name": "a",
+      "tag": "a",
+      "count": 0,
+      "total": 2,
+      "children": [
+        {
+          "name": "b",
+          "tag": "a/b",
+          "count": 2,
+          "total": 2,
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "ça",
+      "tag": "ça",
+      "count": 1,
+      "total": 1,
+      "children": []
+    },
+    {
+      "name": "école",
+      "tag": "école",
+      "count": 4,
+      "total": 4,
+      "children": []
+    },
+    {
+      "name": "été",
+      "tag": "été",
+      "count": 4,
+      "total": 4,
+      "children": []
+    },
+    {
+      "name": "Ete",
+      "tag": "Ete",
+      "count": 1,
+      "total": 1,
+      "children": []
+    },
+    {
+      "name": "item_b",
+      "tag": "item_b",
+      "count": 1,
+      "total": 1,
+      "children": []
+    },
+    {
+      "name": "item-a",
+      "tag": "item-a",
+      "count": 1,
+      "total": 1,
+      "children": []
+    },
+    {
+      "name": "item2",
+      "tag": "item2",
+      "count": 1,
+      "total": 1,
+      "children": []
+    },
+    {
+      "name": "item10",
+      "tag": "item10",
+      "count": 1,
+      "total": 1,
+      "children": []
+    },
+    {
+      "name": "Œuvre",
+      "tag": "Œuvre",
+      "count": 1,
+      "total": 1,
+      "children": []
+    },
+    {
+      "name": "projet",
+      "tag": "projet",
+      "count": 3,
+      "total": 11,
+      "children": [
+        {
+          "name": "ardoisix",
+          "tag": "projet/ardoisix",
+          "count": 5,
+          "total": 5,
+          "children": []
+        },
+        {
+          "name": "PWO",
+          "tag": "Projet/PWO",
+          "count": 2,
+          "total": 3,
+          "children": [
+            {
+              "name": "calc",
+              "tag": "projet/pwo/calc",
+              "count": 1,
+              "total": 1,
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "zèbre",
+      "tag": "zèbre",
+      "count": 4,
+      "total": 4,
+      "children": []
+    },
+    {
+      "name": "zero",
+      "tag": "zero",
+      "count": 0,
+      "total": 0,
+      "children": []
+    }
+  ],
+  "sorted": {
+    "count": [
+      {
+        "name": "projet",
+        "tag": "projet",
+        "count": 3,
+        "total": 11,
+        "children": [
+          {
+            "name": "ardoisix",
+            "tag": "projet/ardoisix",
+            "count": 5,
+            "total": 5,
+            "children": []
+          },
+          {
+            "name": "PWO",
+            "tag": "Projet/PWO",
+            "count": 2,
+            "total": 3,
+            "children": [
+              {
+                "name": "calc",
+                "tag": "projet/pwo/calc",
+                "count": 1,
+                "total": 1,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "école",
+        "tag": "école",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "été",
+        "tag": "été",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "zèbre",
+        "tag": "zèbre",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "a",
+        "tag": "a",
+        "count": 0,
+        "total": 2,
+        "children": [
+          {
+            "name": "b",
+            "tag": "a/b",
+            "count": 2,
+            "total": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "ça",
+        "tag": "ça",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "Ete",
+        "tag": "Ete",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item_b",
+        "tag": "item_b",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item-a",
+        "tag": "item-a",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item2",
+        "tag": "item2",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item10",
+        "tag": "item10",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "Œuvre",
+        "tag": "Œuvre",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "zero",
+        "tag": "zero",
+        "count": 0,
+        "total": 0,
+        "children": []
+      }
+    ],
+    "name": [
+      {
+        "name": "a",
+        "tag": "a",
+        "count": 0,
+        "total": 2,
+        "children": [
+          {
+            "name": "b",
+            "tag": "a/b",
+            "count": 2,
+            "total": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "ça",
+        "tag": "ça",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "école",
+        "tag": "école",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "été",
+        "tag": "été",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "Ete",
+        "tag": "Ete",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item_b",
+        "tag": "item_b",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item-a",
+        "tag": "item-a",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item2",
+        "tag": "item2",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item10",
+        "tag": "item10",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "Œuvre",
+        "tag": "Œuvre",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "projet",
+        "tag": "projet",
+        "count": 3,
+        "total": 11,
+        "children": [
+          {
+            "name": "ardoisix",
+            "tag": "projet/ardoisix",
+            "count": 5,
+            "total": 5,
+            "children": []
+          },
+          {
+            "name": "PWO",
+            "tag": "Projet/PWO",
+            "count": 2,
+            "total": 3,
+            "children": [
+              {
+                "name": "calc",
+                "tag": "projet/pwo/calc",
+                "count": 1,
+                "total": 1,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "zèbre",
+        "tag": "zèbre",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "zero",
+        "tag": "zero",
+        "count": 0,
+        "total": 0,
+        "children": []
+      }
+    ],
+    "name-desc": [
+      {
+        "name": "zero",
+        "tag": "zero",
+        "count": 0,
+        "total": 0,
+        "children": []
+      },
+      {
+        "name": "zèbre",
+        "tag": "zèbre",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "projet",
+        "tag": "projet",
+        "count": 3,
+        "total": 11,
+        "children": [
+          {
+            "name": "PWO",
+            "tag": "Projet/PWO",
+            "count": 2,
+            "total": 3,
+            "children": [
+              {
+                "name": "calc",
+                "tag": "projet/pwo/calc",
+                "count": 1,
+                "total": 1,
+                "children": []
+              }
+            ]
+          },
+          {
+            "name": "ardoisix",
+            "tag": "projet/ardoisix",
+            "count": 5,
+            "total": 5,
+            "children": []
+          }
+        ]
+      },
+      {
+        "name": "Œuvre",
+        "tag": "Œuvre",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item10",
+        "tag": "item10",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item2",
+        "tag": "item2",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item-a",
+        "tag": "item-a",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "item_b",
+        "tag": "item_b",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "été",
+        "tag": "été",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "Ete",
+        "tag": "Ete",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "école",
+        "tag": "école",
+        "count": 4,
+        "total": 4,
+        "children": []
+      },
+      {
+        "name": "ça",
+        "tag": "ça",
+        "count": 1,
+        "total": 1,
+        "children": []
+      },
+      {
+        "name": "a",
+        "tag": "a",
+        "count": 0,
+        "total": 2,
+        "children": [
+          {
+            "name": "b",
+            "tag": "a/b",
+            "count": 2,
+            "total": 2,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "filtered": [
+    {
+      "query": "",
+      "names": {
+        "count": [
+          "projet/ardoisix",
+          "école",
+          "été",
+          "zèbre",
+          "projet",
+          "a//b/",
+          "Projet/PWO",
+          "ça",
+          "Ete",
+          "item_b",
+          "item-a",
+          "item2",
+          "item10",
+          "Œuvre",
+          "projet/pwo/calc",
+          "zero"
+        ],
+        "name": [
+          "a//b/",
+          "ça",
+          "école",
+          "été",
+          "Ete",
+          "item_b",
+          "item-a",
+          "item2",
+          "item10",
+          "Œuvre",
+          "projet",
+          "projet/ardoisix",
+          "Projet/PWO",
+          "projet/pwo/calc",
+          "zèbre",
+          "zero"
+        ],
+        "name-desc": [
+          "zero",
+          "zèbre",
+          "projet/pwo/calc",
+          "Projet/PWO",
+          "projet/ardoisix",
+          "projet",
+          "Œuvre",
+          "item10",
+          "item2",
+          "item-a",
+          "item_b",
+          "été",
+          "Ete",
+          "école",
+          "ça",
+          "a//b/"
+        ]
+      }
+    },
+    {
+      "query": "  ",
+      "names": {
+        "count": [
+          "projet/ardoisix",
+          "école",
+          "été",
+          "zèbre",
+          "projet",
+          "a//b/",
+          "Projet/PWO",
+          "ça",
+          "Ete",
+          "item_b",
+          "item-a",
+          "item2",
+          "item10",
+          "Œuvre",
+          "projet/pwo/calc",
+          "zero"
+        ],
+        "name": [
+          "a//b/",
+          "ça",
+          "école",
+          "été",
+          "Ete",
+          "item_b",
+          "item-a",
+          "item2",
+          "item10",
+          "Œuvre",
+          "projet",
+          "projet/ardoisix",
+          "Projet/PWO",
+          "projet/pwo/calc",
+          "zèbre",
+          "zero"
+        ],
+        "name-desc": [
+          "zero",
+          "zèbre",
+          "projet/pwo/calc",
+          "Projet/PWO",
+          "projet/ardoisix",
+          "projet",
+          "Œuvre",
+          "item10",
+          "item2",
+          "item-a",
+          "item_b",
+          "été",
+          "Ete",
+          "école",
+          "ça",
+          "a//b/"
+        ]
+      }
+    },
+    {
+      "query": "e",
+      "names": {
+        "count": [
+          "projet/ardoisix",
+          "école",
+          "été",
+          "zèbre",
+          "projet",
+          "Projet/PWO",
+          "Ete",
+          "item_b",
+          "item-a",
+          "item2",
+          "item10",
+          "Œuvre",
+          "projet/pwo/calc",
+          "zero"
+        ],
+        "name": [
+          "école",
+          "été",
+          "Ete",
+          "item_b",
+          "item-a",
+          "item2",
+          "item10",
+          "Œuvre",
+          "projet",
+          "projet/ardoisix",
+          "Projet/PWO",
+          "projet/pwo/calc",
+          "zèbre",
+          "zero"
+        ],
+        "name-desc": [
+          "zero",
+          "zèbre",
+          "projet/pwo/calc",
+          "Projet/PWO",
+          "projet/ardoisix",
+          "projet",
+          "Œuvre",
+          "item10",
+          "item2",
+          "item-a",
+          "item_b",
+          "été",
+          "Ete",
+          "école"
+        ]
+      }
+    },
+    {
+      "query": "ÉTÉ",
+      "names": {
+        "count": [
+          "été",
+          "Ete"
+        ],
+        "name": [
+          "été",
+          "Ete"
+        ],
+        "name-desc": [
+          "été",
+          "Ete"
+        ]
+      }
+    },
+    {
+      "query": "pwo",
+      "names": {
+        "count": [
+          "Projet/PWO",
+          "projet/pwo/calc"
+        ],
+        "name": [
+          "Projet/PWO",
+          "projet/pwo/calc"
+        ],
+        "name-desc": [
+          "projet/pwo/calc",
+          "Projet/PWO"
+        ]
+      }
+    },
+    {
+      "query": "item",
+      "names": {
+        "count": [
+          "item_b",
+          "item-a",
+          "item2",
+          "item10"
+        ],
+        "name": [
+          "item_b",
+          "item-a",
+          "item2",
+          "item10"
+        ],
+        "name-desc": [
+          "item10",
+          "item2",
+          "item-a",
+          "item_b"
+        ]
+      }
+    },
+    {
+      "query": "œ",
+      "names": {
+        "count": [
+          "Œuvre"
+        ],
+        "name": [
+          "Œuvre"
+        ],
+        "name-desc": [
+          "Œuvre"
+        ]
+      }
+    },
+    {
+      "query": "zz",
+      "names": {
+        "count": [],
+        "name": [],
+        "name-desc": []
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "path": "Notes/b.md",
+      "tags": [
+        "projet/PWO"
+      ]
+    },
+    {
+      "path": "Notes/a.md",
+      "tags": [
+        "Projet"
+      ]
+    },
+    {
+      "path": "Notes/É.md",
+      "tags": [
+        "projet/ardoisix",
+        "été"
+      ]
+    },
+    {
+      "path": "Notes/c.md",
+      "tags": [
+        "projets"
+      ]
+    },
+    {
+      "path": "Notes/d.md",
+      "tags": []
+    },
+    {
+      "path": "Notes/e.md"
+    }
+  ],
+  "notes": [
+    {
+      "tag": "projet",
+      "paths": [
+        "Notes/a.md",
+        "Notes/b.md",
+        "Notes/É.md"
+      ]
+    },
+    {
+      "tag": "PROJET/pwo",
+      "paths": [
+        "Notes/b.md"
+      ]
+    },
+    {
+      "tag": "été",
+      "paths": [
+        "Notes/É.md"
+      ]
+    },
+    {
+      "tag": "ete",
+      "paths": []
+    },
+    {
+      "tag": "projets",
+      "paths": [
+        "Notes/c.md"
+      ]
+    },
+    {
+      "tag": "absent",
+      "paths": []
+    }
+  ]
+}

@@ -4,11 +4,12 @@ import {mountNoteBacklinks} from './ardoisix-note-backlinks.js'
 import {mountCalendar} from './ardoisix-calendar.js'
 import {mountVaultPanels} from './ardoisix-vault-panels.js'
 import {summaryFromGraph} from './ardoisix-vault-panels-model.mjs'
+import {loadManyUITags} from './ardoisix-manyui-tags.mjs'
 import {createPanelScope} from './ardoisix-panel-scope.mjs'
 import {notebookSnapshot} from './discovery.js'
 
 /** Only a writable notes host can create daily notes. Keep every panel scoped to this notebook. */
-export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySettings,saveDaily,backlinksInNote=()=>true,say=()=>{}}) {
+export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySettings,saveDaily,backlinksInNote=()=>true,manyuiTags=()=>false,say=()=>{}}) {
   if (!(container instanceof HTMLElement) || !shell?.host || typeof shell.notes !== 'function' || typeof shell.current !== 'function' || typeof shell.open !== 'function' || typeof isCurrent !== 'function') throw new TypeError('Invalid right-panel host')
   // The original shell owns this node and can still complete an old read. Detach it;
   // this panel performs its own generation-guarded read instead of moving that node.
@@ -74,7 +75,7 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   if (calendar) {const section=document.createElement('section');section.setAttribute('aria-label','Calendrier');section.append(calendar.element);root.append(section)}
   root.append(incoming)
   if(typeof graph==='function') {
-    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:async()=>summaryFromGraph(await scope.graph())},values:async()=>null,open:path=>scope.open(path),current})
+    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:async()=>summaryFromGraph(await scope.graph())},values:async()=>null,open:path=>scope.open(path),current,manyui:{enabled:()=>manyuiTags?.()===true,load:()=>loadManyUITags()}})
     const title=document.createElement('h2')
     title.textContent='Liens sortants'
     panels.outgoing.prepend(title)

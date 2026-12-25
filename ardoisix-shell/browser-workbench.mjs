@@ -60,8 +60,9 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     void openPalette(document.body,commands.filter(command=>command.id!=='commandPalette' && (command.id!=='saveNote' || !document.getElementById('save').disabled)),{label:'Palette de commandes',placeholder:'Rechercher une commande…'})
   }
   const run=id=>commands.find(command=>command.id===id)?.run()
-  const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
-  const read=row=>row.id==='attachmentOpen' ? shell.host.getAttachmentMode?.() ?? 'tab' : commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
+  const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote','manyuiTags',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
+  // The browser turns no core module off: the settings of a module always show.
+  const read=row=>row.type==='module' ? true : row.id==='attachmentOpen' ? shell.host.getAttachmentMode?.() ?? 'tab' : commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
   const visible = new Set(['attachmentOpen','bundledTitleFilter','version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
   const settings = createSettingsWindow({
     apple,shortcutText,context:{attachmentModes:shell.host.attachmentModes,bundledTitleFilter:typeof vault.openTitleFilter === 'function',name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},

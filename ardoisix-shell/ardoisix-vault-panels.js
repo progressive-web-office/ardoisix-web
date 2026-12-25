@@ -109,9 +109,11 @@ function panel(label) {
 /**
  * Mount the panels. `summary` and `graph` are shared loads (`get()`, `invalidate()`) of the
  * summary and the graph of the vault, `values(name)` reads the values of a property,
- * `open(path)` opens a note and `current()` gives the path of the note shown.
+ * `open(path)` opens a note and `current()` gives the path of the note shown. `manyui`, when
+ * given, is `{enabled(), load()}`: while `enabled()`, ManyUI draws the tags (WEB-013) and the
+ * usual list comes back whenever loading, building or drawing fails.
  */
-export function mountVaultPanels({summary, graph, values, open, current}) {
+export function mountVaultPanels({summary, graph, values, open, current, manyui = null}) {
   let stopped = false
   // --- Outgoing links of the open note ------------------------------------------------
   const out = panel('Liens sortants')
@@ -172,18 +174,80 @@ export function mountVaultPanels({summary, graph, values, open, current}) {
     }
     return row
   }
+  // --- Tags drawn by ManyUI (WEB-013) -------------------------------------------------
+  // Expansion, the tags shown, the window and the focus are this host's state; each change
+  // is a new revision of the document, and intents of an older revision are ignored.
+  const tagState = {expanded: new Set(), shown: new Set(), offset: 0, revision: 0, focused: null}
+  let tagView = null
+  const said = new Set()
+  const fallback = reason => {
+    if (said.has(reason)) return
+    said.add(reason)
+    console.warn(`ManyUI tags panel: ${reason}; showing the usual tags panel.`)
+  }
+  const closeTagView = () => { tagView?.component.unmount(); tagView = null }
+  async function onTagIntent(event) {
+    if (event?.type !== 'item' || event.screen_id !== 'ardoisix-tags') return
+    if (event.revision !== undefined && event.revision !== tagState.revision) return
+    const {action} = event
+    if (action.type === 'need') { tagState.offset = action.first; void drawTags(); return }
+    if (typeof action.item !== 'string') return
+    let item
+    try { item = JSON.parse(action.item) } catch { return }
+    tagState.focused = action.item
+    if (item[0] === 'note') { if (action.type === 'activate') open(item[2]); return }
+    if (item[0] !== 'tag') return
+    const tag = item[1]
+    if (action.type === 'toggle') {
+      if (tagState.shown.has(tag) || tagState.expanded.has(tag)) { tagState.shown.delete(tag); tagState.expanded.delete(tag) } else tagState.expanded.add(tag)
+    } else if (action.type === 'activate') {
+      if (!tagState.shown.delete(tag)) tagState.shown.add(tag)
+    } else return
+    void drawTags()
+  }
+  async function drawManyUITags(data) {
+    const loaded = await manyui.load()
+    if (!loaded.ok) { fallback(loaded.reason); return false }
+    const nodes = tagState.shown.size ? await graph.get() : null
+    let doc
+    try {
+      doc = loaded.build({
+        screen: 'ardoisix-tags', revision: ++tagState.revision, title: 'Mots-clés', labels: {tag: 'Mot-clé', notes: 'Notes'},
+        tags: data.tags, order: tagBar.order(), query: tagBar.query().trim(), expanded: [...tagState.expanded],
+        shown: [...tagState.shown].map(tag => ({tag, notes: notesWithTag(nodes, tag)})), offset: tagState.offset, focused: tagState.focused,
+      })
+    } catch (error) { fallback(error.message); return false }
+    if (stopped) return true
+    if (!tagView) {
+      const host = element('div', {className: 'ardoisix-manyui-tags'})
+      let refusal = null
+      const component = loaded.mount(host, {manyui: loaded.manyui, activateOn: 'click', showTitle: false, density: 'compact', onIntent: event => void onTagIntent(event),
+        onError: refused => { refusal = refused }})
+      tagView = {host, component, refusal: () => refusal}
+    }
+    if (!tagView.component.render(doc)) {
+      fallback(`the component refused the document (${tagView.refusal()?.code ?? 'no code'})`)
+      closeTagView()
+      return false
+    }
+    if (!tags.body.contains(tagView.host)) tags.body.replaceChildren(tagView.host)
+    return true
+  }
+
   async function drawTags() {
     const data = await summary.get()
     if (!data) { tags.status.textContent = 'Mots-clés indisponibles.'; tags.body.replaceChildren(); return }
+    const skipped = data.skipped ? `, ${plural(data.skipped, 'note non lue', 'notes non lues')}` : ''
+    tags.status.textContent = (data.tags.length
+      ? `${plural(data.tags.length, 'mot-clé', 'mots-clés')} dans ${plural(data.notes, 'note', 'notes')}`
+      : 'Aucun mot-clé dans les notes.') + skipped
+    if (manyui?.enabled() && await drawManyUITags(data)) return
     const query = tagBar.query().trim()
     // A search lists every matching tag by its whole name; otherwise nested tags fold.
     const items = query
       ? sortItems(filterNames(data.tags.map(tag => ({...tag, total: tag.count})), query), tagBar.order())
       : sortItems(tagTree(data.tags), tagBar.order())
-    const skipped = data.skipped ? `, ${plural(data.skipped, 'note non lue', 'notes non lues')}` : ''
-    tags.status.textContent = (data.tags.length
-      ? `${plural(data.tags.length, 'mot-clé', 'mots-clés')} dans ${plural(data.notes, 'note', 'notes')}`
-      : 'Aucun mot-clé dans les notes.') + skipped
+    closeTagView()
     tags.body.replaceChildren(paged(items, item => query
       ? expander(`#${item.name}`, item.count, tagNotes(item.name), {title: `Notes avec #${item.name}`})
       : tagRow(item)))
@@ -221,7 +285,11 @@ export function mountVaultPanels({summary, graph, values, open, current}) {
   const stale = new Set(views.map(([root]) => root))
   const visible = root => root.isConnected && root.offsetParent !== null
   let watch = 0
+  let manyuiOn = Boolean(manyui?.enabled())
   function poll() {
+    // Turning the ManyUI tags panel on or off draws the tags again.
+    const on = Boolean(manyui?.enabled())
+    if (on !== manyuiOn) { manyuiOn = on; stale.add(tags.root) }
     for (const [root, draw] of views) {
       if (!visible(root)) continue
       if (stale.has(root) || (root === out.root && current() !== outgoingFor)) {
@@ -247,6 +315,7 @@ export function mountVaultPanels({summary, graph, values, open, current}) {
     },
     stop() {
       stopped = true
+      closeTagView()
       clearInterval(watch)
       clearTimeout(changed)
       watch = 0

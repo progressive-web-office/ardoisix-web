@@ -83,7 +83,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
       const snapshot = await notebookSnapshot(host,catalog,{signal})
       return snapshot.graph()
     } : undefined
-    panel = mountSharedRightPanel({container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph,backlinksInNote:()=>preferences.backlinksInNote!==false,dailySettings:()=>dailySettings(preferences),saveDaily:value=>Object.assign(preferences,dailyPatch(value)),say:text=>{document.querySelector('#status').textContent=text}})
+    panel = mountSharedRightPanel({container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph,backlinksInNote:()=>preferences.backlinksInNote!==false,manyuiTags:()=>preferences.manyuiTags===true,dailySettings:()=>dailySettings(preferences),saveDaily:value=>Object.assign(preferences,dailyPatch(value)),say:text=>{document.querySelector('#status').textContent=text}})
     dock = mountBrowserDock(panel)
     workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,dock,panel,preferences,build:fs.BUILD,openPalette:fs.openPalette})
     return {
