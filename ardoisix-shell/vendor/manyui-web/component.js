@@ -45,9 +45,16 @@ class MountedComponent {
   #origins;
   #frame = 0;
   #pending = null;
+  #composing = false;
+  #deferred = false;
+  #draws = 0;
+  #drawnRevision;
   #lastSize = "";
+  #lastLayout = "";
+  #resizeFrame = 0;
   #mounted = true;
   #refocus = new Map;
+  #carets = new Map;
   constructor(element, { manyui, onIntent, onSize, onError, labels, activateOn = "double", externalOrigins = [], showTitle = true, density = "normal" } = {}) {
     if (!manyui) {
       throw new Error("manyui-web: mount needs the module returned by init");
@@ -71,8 +78,10 @@ class MountedComponent {
     if (density === "compact")
       this.#root.dataset.density = "compact";
     this.#root.addEventListener("keydown", (event) => {
-      if (isComposing(event) || event.repeat && event.key === "Enter") {
-        event.preventDefault();
+      const composing = isComposing(event);
+      if (composing || event.repeat && event.key === "Enter") {
+        if (!(composing && inTextEntry(event)))
+          event.preventDefault();
         event.stopPropagation();
       }
     }, { capture: true });
@@ -84,7 +93,13 @@ class MountedComponent {
     this.#area = area;
     this.#probe.append(area);
     element.append(this.#root, this.#probe);
-    this.#observer = new ResizeObserver(() => this.#resized());
+    this.#observer = new ResizeObserver(() => {
+      cancelAnimationFrame(this.#resizeFrame);
+      this.#resizeFrame = requestAnimationFrame(() => {
+        this.#resizeFrame = 0;
+        this.#resized();
+      });
+    });
     this.#observer.observe(element);
     this.#observer.observe(area);
     this.#resized();
@@ -105,6 +120,8 @@ class MountedComponent {
       this.#focus = {};
       this.#untrusted = {};
       this.#pending = null;
+      this.#composing = false;
+      this.#deferred = false;
       this.#root.replaceChildren();
       this.#options.onError?.(answer.error);
       return false;
@@ -123,12 +140,16 @@ class MountedComponent {
     }
     this.#mounted = false;
     cancelAnimationFrame(this.#frame);
+    cancelAnimationFrame(this.#resizeFrame);
     this.#observer.disconnect();
     this.#root.remove();
     this.#probe.remove();
     this.#engine.drop();
     this.#document = null;
     this.#untrusted = {};
+    this.#pending = null;
+    this.#composing = false;
+    this.#deferred = false;
   }
   #resized() {
     if (!this.#mounted) {
@@ -142,12 +163,18 @@ class MountedComponent {
       tiles: this.tilesSize()
     };
     const key = JSON.stringify(size);
-    if (key !== this.#lastSize) {
-      this.#lastSize = key;
-      this.#options.onSize?.(size);
-      if (this.#document) {
-        this.#draw();
-      }
+    if (key === this.#lastSize) {
+      return;
+    }
+    this.#lastSize = key;
+    this.#options.onSize?.(size);
+    const layout = JSON.stringify([size.width, size.devicePixelRatio, size.tiles]);
+    if (layout === this.#lastLayout) {
+      return;
+    }
+    this.#lastLayout = layout;
+    if (this.#document) {
+      this.#draw();
     }
   }
   #call(request) {
@@ -173,6 +200,9 @@ class MountedComponent {
     if (answer.event) {
       this.#options.onIntent?.(answer.event);
     }
+    for (const event of answer.events ?? []) {
+      this.#options.onIntent?.(event);
+    }
     return answer;
   }
   #activate(widget, item) {
@@ -196,10 +226,18 @@ class MountedComponent {
     if (!doc) {
       return;
     }
+    if (this.#composing) {
+      this.#deferred = true;
+      return;
+    }
+    this.#deferred = false;
+    this.#draws++;
+    this.#drawnRevision = doc.revision;
     const focused = document.activeElement;
     const within = (focused instanceof HTMLElement || focused instanceof SVGElement) && this.#root.contains(focused) ? focused : null;
     const active = within ? within.dataset.widget : null;
     const part = active && within ? within.dataset.part : undefined;
+    this.#carets.clear();
     const body = document.createElement("div");
     body.className = "manyui-body";
     body.append(this.#widget(doc.root));
@@ -223,6 +261,7 @@ class MountedComponent {
     if (active) {
       const same = part === undefined ? "" : `[data-part="${CSS.escape(part)}"]`;
       (this.#root.querySelector(`[data-widget="${CSS.escape(active)}"]${same}`) ?? this.#root.querySelector(`[data-widget="${CSS.escape(active)}"]`))?.focus({ preventScroll: true });
+      this.#carets.get(active)?.();
     }
     for (const row of this.#root.querySelectorAll(".manyui-focused")) {
       row.scrollIntoView({ block: "nearest" });
@@ -237,7 +276,7 @@ class MountedComponent {
         if (!this.#mounted || !this.#document) {
           return;
         }
-        this.#engine.call({ op: "shown" });
+        this.#call({ op: "shown" });
         const pending = this.#pending;
         this.#pending = null;
         if (pending && this.#focus[pending.widget] === pending.item) {
@@ -625,17 +664,15 @@ class MountedComponent {
     field.className = "manyui-entry-field";
     field.dataset.widget = widget.id;
     field.setAttribute("role", "textbox");
-    field.setAttribute("aria-readonly", "true");
     field.setAttribute("aria-labelledby", label.id);
-    if (!widget.enabled)
-      field.setAttribute("aria-disabled", "true");
-    const chars = Array.from(widget.value);
-    const caret = document.createElement("span");
-    caret.className = "manyui-caret";
-    caret.setAttribute("aria-hidden", "true");
-    const value = bdi();
-    value.append(chars.slice(0, widget.caret).join(""), caret, chars.slice(widget.caret).join(""));
+    const value = bdi(widget.value);
     field.append(value);
+    if (widget.enabled) {
+      this.#editable(widget, field, value);
+    } else {
+      field.setAttribute("aria-readonly", "true");
+      field.setAttribute("aria-disabled", "true");
+    }
     box.append(label, field);
     if (widget.error !== undefined) {
       const error = document.createElement("p");
@@ -649,6 +686,143 @@ class MountedComponent {
       box.append(error);
     }
     return box;
+  }
+  #editable(widget, field, value) {
+    const id = widget.id;
+    field.contentEditable = "true";
+    field.tabIndex = 0;
+    field.spellcheck = false;
+    field.translate = false;
+    field.setAttribute("aria-readonly", "false");
+    field.setAttribute("aria-multiline", "false");
+    field.setAttribute("autocapitalize", "off");
+    field.setAttribute("autocorrect", "off");
+    field.setAttribute("inputmode", "text");
+    field.setAttribute("enterkeyhint", this.#document?.ok === true ? "go" : "done");
+    const drawn = Array.from(widget.value);
+    const caret = drawn.slice(0, widget.caret).join("").length;
+    const place = () => {
+      const selection = document.getSelection();
+      if (!selection || document.activeElement !== field)
+        return;
+      const text = value.firstChild;
+      if (text instanceof Text) {
+        selection.collapse(text, Math.min(caret, text.length));
+      } else {
+        selection.collapse(value, 0);
+      }
+    };
+    this.#carets.set(id, place);
+    field.addEventListener("focus", place);
+    const edit = (change) => this.#call({ op: "edit", widget: id, edit: change, revision: this.#drawnRevision });
+    const enter = () => this.#call({ op: "enter", widget: id });
+    field.addEventListener("keydown", (event) => {
+      if (isComposing(event))
+        return;
+      const command = event.ctrlKey || event.metaKey;
+      switch (event.key) {
+        case "Enter":
+          event.preventDefault();
+          if (!command && !event.altKey && !event.repeat)
+            enter();
+          return;
+        case "Backspace":
+        case "Delete":
+          if (command || event.altKey)
+            return;
+          event.preventDefault();
+          edit(event.key === "Backspace" ? "backspace" : "delete");
+          return;
+        case "ArrowLeft":
+        case "ArrowRight":
+        case "Home":
+        case "End": {
+          if (event.altKey)
+            return;
+          event.preventDefault();
+          if (command || event.shiftKey)
+            return;
+          const move = event.key === "ArrowLeft" ? "left" : event.key === "ArrowRight" ? "right" : event.key === "Home" ? "home" : "end";
+          edit({ caret: move });
+          return;
+        }
+        case "ArrowUp":
+        case "ArrowDown":
+        case "PageUp":
+        case "PageDown":
+          event.preventDefault();
+          return;
+        default:
+          if (command && !event.altKey && event.key.toLowerCase() === "a")
+            event.preventDefault();
+      }
+    });
+    field.addEventListener("beforeinput", (event) => {
+      if (event.inputType === "insertCompositionText")
+        return;
+      event.preventDefault();
+      if (this.#composing || event.isComposing)
+        return;
+      switch (event.inputType) {
+        case "insertText":
+          if (event.data)
+            edit({ insert: event.data });
+          return;
+        case "deleteContentBackward":
+          edit("backspace");
+          return;
+        case "deleteContentForward":
+          edit("delete");
+          return;
+        case "insertParagraph":
+        case "insertLineBreak":
+          enter();
+          return;
+      }
+    });
+    field.addEventListener("compositionstart", () => {
+      this.#composing = true;
+    });
+    field.addEventListener("compositionend", () => {
+      this.#composing = false;
+      const draws = this.#draws;
+      const change = composed(drawn, Array.from(field.textContent ?? ""), widget.caret);
+      if (change?.kind === "insert") {
+        edit({ insert: change.text });
+      } else if (change) {
+        const { from, to, text } = change;
+        this.#call({ op: "recompose", widget: id, from, to, text, revision: this.#drawnRevision });
+      }
+      if (this.#draws === draws)
+        this.#draw();
+    });
+    field.addEventListener("focusout", () => {
+      if (!this.#composing)
+        return;
+      this.#composing = false;
+      if (this.#deferred)
+        this.#draw();
+    });
+    field.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (text)
+        this.#call({ op: "paste", widget: id, text });
+    });
+    field.addEventListener("copy", (event) => {
+      event.preventDefault();
+      event.clipboardData?.setData("text/plain", widget.value);
+    });
+    field.addEventListener("mousedown", (event) => {
+      if (event.button !== 0 || this.#composing)
+        return;
+      event.preventDefault();
+      field.focus({ preventScroll: true });
+      place();
+      const at = drawnOffset(value, event.clientX, event.clientY);
+      if (at !== null)
+        this.#call({ op: "press", widget: id, at, revision: this.#drawnRevision });
+    });
   }
   #tiles(widget) {
     const { width, height } = this.tilesSize();
@@ -852,8 +1026,54 @@ function textWidth() {
   context.font = "12px sans-serif";
   return (text) => context.measureText(text).width;
 }
+function composed(before, after, caret) {
+  const added = after.length - before.length;
+  const same = (a, b) => a.length === b.length && a.every((c, i) => c === b[i]);
+  if (added > 0 && same(after.slice(0, caret), before.slice(0, caret)) && same(after.slice(caret + added), before.slice(caret))) {
+    return { kind: "insert", text: after.slice(caret, caret + added).join("") };
+  }
+  let start = 0;
+  while (start < before.length && start < after.length && before[start] === after[start])
+    start++;
+  let end = 0;
+  while (end < before.length - start && end < after.length - start && before[before.length - 1 - end] === after[after.length - 1 - end])
+    end++;
+  if (start === before.length && start === after.length)
+    return null;
+  return { kind: "replace", from: start, to: before.length - end, text: after.slice(start, after.length - end).join("") };
+}
 function isComposing(event) {
   return event.isComposing || event.keyCode === 229 || event.key === "Process";
+}
+function inTextEntry(event) {
+  const target = event.target;
+  return target instanceof Element && target.closest('.manyui-entry-field[contenteditable="true"]') !== null;
+}
+function drawnOffset(value, x, y) {
+  const points = document;
+  let node = null;
+  let offset = 0;
+  const position = points.caretPositionFromPoint?.(x, y);
+  if (position) {
+    node = position.offsetNode;
+    offset = position.offset;
+  } else {
+    const range = points.caretRangeFromPoint?.(x, y);
+    if (range) {
+      node = range.startContainer;
+      offset = range.startOffset;
+    }
+  }
+  const field = value.parentElement;
+  if (!node || !field || !field.contains(node))
+    return null;
+  const range = document.createRange();
+  range.selectNodeContents(value);
+  const where = range.comparePoint(node, offset);
+  if (where !== 0)
+    return where < 0 ? 0 : Array.from(value.textContent ?? "").length;
+  range.setEnd(node, offset);
+  return Array.from(range.toString()).length;
 }
 function listKey(event) {
   if (event.altKey || event.ctrlKey || event.metaKey)

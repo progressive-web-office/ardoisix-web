@@ -22,13 +22,13 @@ type PanelBuilder = {memory: WebAssembly.Memory, reserve_input(length: number): 
 
 /** The vendored package, vendor/manyui-web, and the SHA-256 of the files used. */
 export const MANYUI_WEB = Object.freeze({
-  revision: '49bb03899441',
-  manifest: '1514bb5cda8f9e246b455527901f1749420674a9296817117eb4244024fe3c29',
+  revision: '1c7fbb7294a7',
+  manifest: '42348bb44a40aa8ec93d69b547f1ddb8fb8d666927852bb4c7507e45555ac0da',
   files: Object.freeze({
     'engine.js': '73a46c543a5722cd83290a67e81163a70701256d95c9dea7c8a2012c6a1c72a8',
-    'component.js': '16fcf6e2affdb0b97be0bdcb0f46d2672d0325473a0c23ca84a7879c49e344a1',
-    'manyui-web.css': 'bc01cd31071725e17c9f3c876f281e9321a2ae4e52e9604de9ebe344dabbe513',
-    'manyui_web-49bb03899441-core-ebb59d91b0ab.wasm': '09483277a0f6c1675e25dca92f9209d4cd32b30fd1db71e49f0c4e97cfbf78cf',
+    'component.js': '7d5b1453e6eef82fdc7f3f33a6ccf6e13d912d63691a0983615bfb7f5381c7c4',
+    'manyui-web.css': '6b8099f8a6bd79f0009dc4ff4567b3b376efcce204b37c90be17858c69d81c75',
+    'manyui_web-1c7fbb7294a7-core-ebb59d91b0ab.wasm': '6750a69caeac625919968ffd538c37409a3ffc822e422a536245563020cfbe67',
   }),
 })
 /** The SHA-256 of panel-view.wasm, built by crates/panel-view/build.sh. */
