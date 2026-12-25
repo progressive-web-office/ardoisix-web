@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  # A branch with a pull request is checked by its pull request: pushes only for main.
+  push:
+    branches: [main]
+
+# A newer push to a pull request cancels the run it makes obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# The PWO embed distribution the notebook tests run against: the one Ardoisix pins, built
+# reproducibly and checked by its fingerprint.
+env:
+  PWO_COMMIT: 40d0ce5d8ce367fc049f05c6deb1b311888d6d4e
+  PWO_FINGERPRINT: 0bc4af23d7a31a4ac46e10c09d08369e36f6ca9b47fa88124b73f478bbbd4b7f
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify the shared UI and shell manifests
+        run: python3 scripts/shared-ui-manifest.py --check
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:portable
+
+  pwo-embed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: pwo-embed
+          key: pwo-embed-${{ env.PWO_COMMIT }}-${{ env.PWO_FINGERPRINT }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: progressive-web-office/progressive-web-office.github.io
+          ref: ${{ env.PWO_COMMIT }}
+          path: target/pwo
+          persist-credentials: false
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build the PWO embed distribution reproducibly
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: target/pwo
+        run: |
+          npm ci
+          GITHUB_SHA="$PWO_COMMIT" SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" npm run build
+          mv dist "$GITHUB_WORKSPACE/pwo-embed"
+      - name: Verify its fingerprint
+        run: test "$(python3 -I scripts/embed-fingerprint.py pwo-embed)" = "$PWO_FINGERPRINT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwo-embed
+          path: pwo-embed
+          retention-days: 1
+
+  # The acceptance tests in Chromium, the notebook ones in the pinned PWO editor. Playwright's
+  # image holds the browser and its system libraries, matching @playwright/test.
+  e2e:
+    needs: pwo-embed
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: pwo-embed
+          path: pwo-embed
+      - run: npm ci
+      # Nothing to fetch when the image matches @playwright/test; the browser alone otherwise.
+      - run: npx playwright install chromium
+      # The container's own path: github.workspace names the runner's.
+      - run: PWO_EMBED_DIST="$GITHUB_WORKSPACE/pwo-embed" npx playwright test
