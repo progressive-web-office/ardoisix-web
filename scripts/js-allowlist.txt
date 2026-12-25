@@ -26,12 +26,10 @@ ardoisix-shell/ardoisix-i18n.js
 ardoisix-shell/ardoisix-icons.js
 ardoisix-shell/ardoisix-ink-model.mjs
 ardoisix-shell/ardoisix-ink-replay.mjs
-ardoisix-shell/ardoisix-note-backlinks-model.mjs
 ardoisix-shell/ardoisix-note-backlinks.js
 ardoisix-shell/ardoisix-note-menu.js
 ardoisix-shell/ardoisix-note-picker-model.mjs
 ardoisix-shell/ardoisix-note-picker.js
-ardoisix-shell/ardoisix-note-title-model.mjs
 ardoisix-shell/ardoisix-notes-provider.mjs
 ardoisix-shell/ardoisix-outline-icons.mjs
 ardoisix-shell/ardoisix-panel-scope.mjs
@@ -48,7 +46,6 @@ ardoisix-shell/ardoisix-shared-right-panel.mjs
 ardoisix-shell/ardoisix-shared-settings.js
 ardoisix-shell/ardoisix-shared-shell.mjs
 ardoisix-shell/ardoisix-shared-start.js
-ardoisix-shell/ardoisix-source-model.mjs
 ardoisix-shell/ardoisix-start-documents.mjs
 ardoisix-shell/ardoisix-themes.mjs
 ardoisix-shell/ardoisix-vault-panels-model.mjs
