@@ -106,3 +106,29 @@ export function wikiName(path, paths) {
   const same = [...paths].filter(other => String(other).replace(/\.md$/i, '').split('/').at(-1).toLowerCase() === name.toLowerCase())
   return same.length > 1 ? bare : name
 }
+
+/**
+ * The bar above the on-screen keyboard of a phone, in its order: each entry a target of
+ * its own, named for screen readers; `glyph` is what it shows.
+ */
+export const KEYBOARD_BAR = Object.freeze([
+  {id: 'insert', label: 'Insérer', glyph: '＋'},
+  {id: 'commands', label: 'Commandes', glyph: '⌘'},
+  {id: 'wikilink', label: 'Lien vers une note', glyph: '[[ ]]'},
+  {id: 'undo', label: 'Annuler', glyph: '↶'},
+  {id: 'redo', label: 'Rétablir', glyph: '↷'},
+  {id: 'format', label: 'Mise en forme', glyph: 'Aa'},
+  {id: 'close', label: 'Fermer le clavier', glyph: '⌄'},
+])
+
+/** Tools of the format bar listed by Insérer, in this order, those the host offers. */
+export const INSERT_TOOLS = Object.freeze(['image', 'drawing', 'table', 'equation', 'diagram', 'rule'])
+
+/** Tools of the formatting panel shown in place of the keyboard, after the paragraph styles. */
+export const PANEL_TOOLS = Object.freeze(['bold', 'italic', 'underline', 'strike', 'code', 'clear', 'bullets', 'numbering',
+  'outdent', 'indent'])
+
+/** Paragraph styles of the panel, of those the editor offers (`values` of its list): body and headings 1 to 5. */
+export function panelStyles(values) {
+  return ['normal', 'h1', 'h2', 'h3', 'h4', 'h5'].filter(value => values.includes(value))
+}

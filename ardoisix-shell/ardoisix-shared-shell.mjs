@@ -68,7 +68,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
   }
   const embed = await import(modules.fs)
   const media = createBrowserNoteMedia(embed, host, active, text => { document.getElementById('status').textContent = text })
-  const vault = Object.freeze({...capabilities,...media.hooks,openAttachmentLink,markdownOptions:path=>({keepImageLinks:true,exactImageReferences:true,resolveImage:ref=>host.resolveImage?.(path,ref)}),name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
+  const vault = Object.freeze({...capabilities,...media.hooks,openAttachmentLink,markdownOptions:path=>({keepImageLinks:true,exactImageReferences:true,resolveImage:ref=>host.resolveImage?.(path,ref)}),name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openCommands:()=>workbench?.openCommands(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
   globalThis.ardoisixVault = vault
   try {
     const fs = embed

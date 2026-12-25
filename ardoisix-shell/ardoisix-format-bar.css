@@ -53,3 +53,40 @@ body.ardoisix-phone.ardoisix-keyboard :is(.doc-scroll, .note-source) { padding-b
 .ardoisix-drawing-preview button:focus-visible {outline:2px solid var(--accent,#92a8b9)}
 @media (pointer:coarse) {.ardoisix-drawing-preview .drawing-tools button {min-width:44px;min-height:44px}}
 .ardoisix-linked-drawing[data-hide-label] + a[href] {display:none!important}
+
+/* Phone: one bar above the on-screen keyboard, and the formatting panel shown in its place
+   (--ardoisix-panel: the last keyboard's height). The format bar gives way to them. */
+.ardoisix-keyboard-bar, .ardoisix-format-panel { display: none; }
+body.ardoisix-phone.ardoisix-keyboard .note-pane:focus-within .ardoisix-keyboard-bar,
+body.ardoisix-phone .ardoisix-panel-open > .ardoisix-keyboard-bar {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); overflow: hidden;
+  position: fixed; z-index: 30; left: env(safe-area-inset-left); right: env(safe-area-inset-right);
+  bottom: calc(var(--ardoisix-keyboard, 0px) + var(--ardoisix-panel, 0px));
+  background: var(--surface, Canvas); border-top: 1px solid var(--border);
+}
+body.ardoisix-phone.ardoisix-keyboard .note-pane:focus-within .ardoisix-format-bar,
+body.ardoisix-phone .ardoisix-panel-open .ardoisix-format-bar { display: none !important; }
+.ardoisix-keyboard-bar > button {
+  min-width: 44px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: inherit; font: inherit;
+  white-space: nowrap; overflow: hidden;
+}
+.ardoisix-keyboard-bar > button[hidden] { display: none; }
+.ardoisix-keyboard-bar > button[aria-pressed=true] { background: var(--sel, ButtonFace); }
+body.ardoisix-phone .ardoisix-panel-open > .ardoisix-format-panel {
+  display: flex; flex-direction: column; gap: 8px; overflow: auto; overscroll-behavior: contain;
+  position: fixed; z-index: 30; left: env(safe-area-inset-left); right: env(safe-area-inset-right);
+  bottom: var(--ardoisix-keyboard, 0px); height: var(--ardoisix-panel); box-sizing: border-box;
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--surface, Canvas);
+}
+.ardoisix-format-panel > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ardoisix-format-panel button {
+  min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: none; color: inherit; font: inherit;
+}
+.ardoisix-format-panel button[aria-pressed=true] { background: var(--sel, ButtonFace); font-weight: 650; }
+body.ardoisix-phone.ardoisix-formatting :is(.doc-scroll, .note-source) { padding-bottom: calc(var(--ardoisix-panel, 0px) + 64px); }
+.ardoisix-insert-menu {
+  display: grid; z-index: 31; min-width: 240px; padding: 4px; background: var(--surface, Canvas);
+  border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px #0003;
+}
+.ardoisix-insert-menu > button { min-height: 44px; text-align: start; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; }
