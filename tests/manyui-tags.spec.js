@@ -111,6 +111,14 @@ test('WEB-013 tags in any script and direction stay in the ManyUI panel, each in
   await expect(grid.locator('tbody tr td:first-child bdi[dir="auto"]', {hasText: 'مشروع'})).toHaveCount(1)
   await expect(grid.locator('tbody tr td:first-child', {hasText: /^\s*▸?\s*#mot.*clé$/})).toHaveCount(1)
   expect(await page.evaluate(() => window.warnings.filter(w => w.includes('ManyUI')).length)).toBe(0)
+  // Each field is its own isolate: the mark and the Arabic name do not reorder the row.
+  const layout = name => grid.locator('tbody tr', {hasText: name}).evaluate(row => {
+    const [tag, count] = [...row.querySelectorAll('td')].map(cell => cell.querySelector('bdi'))
+    const [a, b] = [tag, count].map(node => node.getBoundingClientRect())
+    return {tag: tag.textContent, count: count.textContent, rtl: tag.matches(':dir(rtl)'), before: a.right <= b.left}
+  })
+  expect(await layout('مشروع')).toEqual({tag: '#مشروع', count: '1', rtl: true, before: true})
+  expect(await layout('clé')).toEqual({tag: '#mot\u200fclé', count: '1', rtl: false, before: true})
 })
 
 test('WEB-013 a tag the panel builder cannot hold shows the existing panel and says why once', async ({page}) => {
