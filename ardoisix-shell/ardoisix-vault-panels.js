@@ -238,9 +238,9 @@ export function mountVaultPanels({summary, graph, values, open, current, manyui 
     const data = await summary.get()
     if (!data) { tags.status.textContent = 'Mots-clés indisponibles.'; tags.body.replaceChildren(); return }
     const skipped = data.skipped ? `, ${plural(data.skipped, 'note non lue', 'notes non lues')}` : ''
-    tags.status.textContent = (data.tags.length
-      ? `${plural(data.tags.length, 'mot-clé', 'mots-clés')} dans ${plural(data.notes, 'note', 'notes')}`
-      : 'Aucun mot-clé dans les notes.') + skipped
+    tags.status.textContent = data.tags.length
+      ? `${plural(data.tags.length, 'mot-clé', 'mots-clés')} dans ${plural(data.notes, 'note', 'notes')}${skipped}`
+      : skipped ? `Aucun mot-clé dans les notes lues${skipped}` : 'Aucun mot-clé dans les notes.'
     if (manyui?.enabled() && await drawManyUITags(data)) return
     const query = tagBar.query().trim()
     // A search lists every matching tag by its whole name; otherwise nested tags fold.
