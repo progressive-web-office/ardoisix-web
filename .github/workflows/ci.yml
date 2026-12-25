@@ -17,8 +17,8 @@ permissions:
 # The PWO embed distribution the notebook tests run against: the one Ardoisix pins, built
 # reproducibly and checked by its fingerprint.
 env:
-  PWO_COMMIT: 40d0ce5d8ce367fc049f05c6deb1b311888d6d4e
-  PWO_FINGERPRINT: 0bc4af23d7a31a4ac46e10c09d08369e36f6ca9b47fa88124b73f478bbbd4b7f
+  PWO_COMMIT: e8ec156b0d0470ded823155abb0c4fa405f46129
+  PWO_FINGERPRINT: cdc42ec238b0b670a58c1942cc2efd686f65b932829d9dca328f73630717c078
 
 jobs:
   check:
