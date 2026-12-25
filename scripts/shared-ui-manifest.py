@@ -5,11 +5,12 @@ import hashlib
 from pathlib import Path
 
 shell = Path(__file__).resolve().parents[1] / "ardoisix-shell"
-# These adapters mount the shared views in the browser document. The ManyUI tags loader
-# needs the vendored package and panel-view.wasm beside it (WEB-013).
+# These adapters mount the shared views in the browser document.
 web_only = {"ardoisix-shared-shell.mjs", "ardoisix-shared-right-panel.mjs",
-            "ardoisix-shared-right-panel.css", "ardoisix-panel-scope.mjs",
-            "ardoisix-manyui-tags.mts", "ardoisix-manyui-tags.mjs"}
+            "ardoisix-shared-right-panel.css", "ardoisix-panel-scope.mjs"}
+# Files a shared module loads at run time, beside it: the ManyUI panels (WEB-013) load the
+# panel builder and the vendored manyui-web package.
+runtime = ("panel-view.wasm", "vendor/manyui-web/")
 common_sum = "SHARED-UI-SHA256SUMS"
 shell_sum = "SHELL-SHA256SUMS"
 files = sorted(p for p in shell.rglob("*")
@@ -21,6 +22,7 @@ generated = {p for p in files if p.suffix in SOURCES and p.with_suffix(SOURCES[p
 common = [p for p in files if p.parent == shell and p.name.startswith("ardoisix-")
           and p.name not in web_only and p not in generated
           and p.suffix in {".js", ".mjs", ".ts", ".mts", ".css", ".svg"} and not p.name.endswith(".d.ts")]
+common += [p for p in files if p.relative_to(shell).as_posix().startswith(runtime)]
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true")

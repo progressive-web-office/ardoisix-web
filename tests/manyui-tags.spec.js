@@ -23,6 +23,16 @@ test('WEB-013 the vendored package is the pinned one, file by file', () => {
   expect(sha256(readFileSync(new URL('../ardoisix-shell/panel-view.wasm', import.meta.url)))).toBe(PANEL_VIEW_SHA256)
 })
 
+test('WEB-013 the Ardoisix hosts take the loader source and the files it loads from the shared manifest', () => {
+  const shared = readFileSync(new URL('../ardoisix-shell/SHARED-UI-SHA256SUMS', import.meta.url), 'utf8')
+  const listed = new Map(shared.trim().split('\n').map(line => line.split('  ').reverse()))
+  expect(listed.has('ardoisix-manyui-tags.mts')).toBe(true)
+  expect(listed.has('ardoisix-manyui-tags.mjs')).toBe(false)
+  expect(listed.get('panel-view.wasm')).toBe(PANEL_VIEW_SHA256)
+  expect(listed.get('vendor/manyui-web/MANIFEST.md')).toBe(MANYUI_WEB.manifest)
+  for (const [file, digest] of Object.entries(MANYUI_WEB.files)) expect(listed.get(`vendor/manyui-web/${file}`), file).toBe(digest)
+})
+
 test('WEB-013 the experimental panel is a device setting of the tags module, off by default', () => {
   expect(DEVICE_DEFAULTS.manyuiTags).toBe(false)
   const row = ROWS.find(r => r.id === 'manyuiTags')
