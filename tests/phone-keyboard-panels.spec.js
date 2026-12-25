@@ -3,7 +3,7 @@
 // (Ardoisix docs/requirements.md, "Experimental desktop notebook"). The keyboard is
 // simulated as Android does it, by making the window shorter.
 import {expect, test} from '@playwright/test'
-import {basename, join} from 'node:path'
+import {routePwoDist} from './pwo-dist.js'
 import {keyboardHeight, panelHeight} from '../ardoisix-shell/ardoisix-phone-model.mjs'
 import {INSERT_TOOLS, KEYBOARD_BAR, PANEL_TOOLS, panelStyles} from '../ardoisix-shell/ardoisix-format-bar-model.mjs'
 
@@ -38,9 +38,7 @@ test.describe('in the notebook', () => {
   test.use({viewport: PHONE, hasTouch: true})
 
   async function open(page) {
-    await page.route(url => url.pathname === '/embed.js', route => route.fulfill({path: join(dist, 'embed.js')}))
-    await page.route('**/assets/*', route => route.fulfill({path: join(dist, 'assets', basename(new URL(route.request().url()).pathname))})
-      .catch(() => route.abort()))
+    await routePwoDist(page, dist)
     await page.goto('/ardoisix-shell/index.html')
     await page.evaluate(async () => {
       const {mountSharedNotebook} = await import('/ardoisix-shell/ardoisix-shared-shell.mjs')

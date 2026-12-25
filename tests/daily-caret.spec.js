@@ -1,15 +1,11 @@
 import {expect, test} from '@playwright/test'
-import {basename, join} from 'node:path'
+import {routePwoDist} from './pwo-dist.js'
 
 const dist = process.env.PWO_EMBED_DIST
 test.skip(!dist, 'Set PWO_EMBED_DIST to the extracted PWO distribution to exercise its visual editor')
 
 async function mountNotebook(page, mount = 'web') {
-  await page.route(url => url.pathname === '/embed.js', route => route.fulfill({path: join(dist, 'embed.js')}))
-  await page.route('**/assets/*', route => {
-    const file = basename(new URL(route.request().url()).pathname)
-    return route.fulfill({path: join(dist, 'assets', file)}).catch(() => route.abort())
-  })
+  await routePwoDist(page, dist)
   await page.goto('/ardoisix-shell/index.html')
   await page.evaluate(async mount => {
     const {mountSharedNotebook} = await import('/ardoisix-shell/ardoisix-shared-shell.mjs')
@@ -40,6 +36,12 @@ async function mountNotebook(page, mount = 'web') {
     }
   }, mount)
 }
+
+test('the calendar of the notebook has the styles of the pinned PWO distribution', async ({page}) => {
+  await mountNotebook(page)
+  // The PWO assembler links its own stylesheets in place of the page's ../assets links.
+  await expect(page.locator('.ardoisix-calendar .daily-grid').first()).toHaveCSS('display', 'grid')
+})
 
 for (const mount of ['web', 'native']) {
   test(`type below the newly created heading with the ${mount} editor mount hook`, async ({page}) => {
