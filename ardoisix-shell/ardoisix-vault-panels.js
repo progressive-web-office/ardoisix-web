@@ -180,9 +180,10 @@ export function mountVaultPanels({summary, graph, values, open, current}) {
     const items = query
       ? sortItems(filterNames(data.tags.map(tag => ({...tag, total: tag.count})), query), tagBar.order())
       : sortItems(tagTree(data.tags), tagBar.order())
-    tags.status.textContent = data.tags.length
+    const skipped = data.skipped ? `, ${plural(data.skipped, 'note non lue', 'notes non lues')}` : ''
+    tags.status.textContent = (data.tags.length
       ? `${plural(data.tags.length, 'mot-clé', 'mots-clés')} dans ${plural(data.notes, 'note', 'notes')}`
-      : 'Aucun mot-clé dans les notes.'
+      : 'Aucun mot-clé dans les notes.') + skipped
     tags.body.replaceChildren(paged(items, item => query
       ? expander(`#${item.name}`, item.count, tagNotes(item.name), {title: `Notes avec #${item.name}`})
       : tagRow(item)))
@@ -200,7 +201,8 @@ export function mountVaultPanels({summary, graph, values, open, current}) {
   }
   async function drawProperties() {
     const data = await summary.get()
-    if (!data) { props.status.textContent = 'Propriétés indisponibles.'; props.body.replaceChildren(); return }
+    // A host that cannot read properties (the browser's graph) gives them as null: unknown, not none.
+    if (!data || !Array.isArray(data.properties)) { props.status.textContent = 'Propriétés indisponibles.'; props.body.replaceChildren(); return }
     const items = sortItems(filterNames(data.properties, propBar.query()), propBar.order())
     props.status.textContent = data.properties.length
       ? `${plural(data.properties.length, 'propriété', 'propriétés')} dans ${plural(data.notes, 'note', 'notes')}`

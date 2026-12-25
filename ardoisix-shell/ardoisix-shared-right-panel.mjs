@@ -3,6 +3,7 @@
 import {mountNoteBacklinks} from './ardoisix-note-backlinks.js'
 import {mountCalendar} from './ardoisix-calendar.js'
 import {mountVaultPanels} from './ardoisix-vault-panels.js'
+import {summaryFromGraph} from './ardoisix-vault-panels-model.mjs'
 import {createPanelScope} from './ardoisix-panel-scope.mjs'
 import {notebookSnapshot} from './discovery.js'
 
@@ -73,7 +74,7 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   if (calendar) {const section=document.createElement('section');section.setAttribute('aria-label','Calendrier');section.append(calendar.element);root.append(section)}
   root.append(incoming)
   if(typeof graph==='function') {
-    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:async()=>null},values:async()=>null,open:path=>scope.open(path),current})
+    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:async()=>summaryFromGraph(await scope.graph())},values:async()=>null,open:path=>scope.open(path),current})
     const title=document.createElement('h2')
     title.textContent='Liens sortants'
     panels.outgoing.prepend(title)
@@ -89,6 +90,7 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
       calendar && ['calendar','Calendrier',calendar.element.parentElement],
       ['backlinks','Liens entrants',incoming],
       panels && ['outgoing','Liens sortants',panels.outgoing],
+      panels && ['tags','Mots-clés',panels.tags],
     ].filter(Boolean),
     refresh(){if(!alive)return;scope.invalidate();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
     dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
