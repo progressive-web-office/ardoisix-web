@@ -133,6 +133,10 @@ test.describe('in the notebook', () => {
     for (const name of ['Italique', 'Souligné', 'Barré', 'Code en ligne', 'Effacer la mise en forme', 'Liste à puces',
       'Liste numérotée', 'Diminuer le retrait', 'Augmenter le retrait']) await expect(tool(name), name).toBeVisible()
     await expect(panel(page)).toBeVisible()
+    // Clearing shows a struck T, not the keyboard's backspace, and removes the bold.
+    await expect(tool('Effacer la mise en forme')).toHaveText('T\u0338')
+    await tool('Effacer la mise en forme').tap()
+    await expect(tool('Gras')).toHaveAttribute('aria-pressed', 'false')
   })
 
   test('Clavier, or touching the text, closes the panel and brings the keyboard back', async ({page}) => {
