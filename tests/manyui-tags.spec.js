@@ -182,7 +182,7 @@ test.describe('in the notebook', () => {
     const settings = page.locator('#ardoisix-settings')
     // The tags module has its own page under the core modules, with its settings.
     await settings.locator('nav').getByText('Mots-clés', {exact: true}).click()
-    await settings.getByRole('switch', {name: 'Panneau ManyUI (expérimental)'}).check()
+    await settings.getByRole('switch', {name: 'Panneaux ManyUI (expérimental)'}).check()
     await page.keyboard.press('Escape')
     await expect(tags.getByRole('treegrid').locator('tbody tr td:first-child')).toHaveText([/#projet$/, /#été$/], {timeout: 10000})
     // The panel keeps its toolbar and status; the document title would repeat the panel's name.
