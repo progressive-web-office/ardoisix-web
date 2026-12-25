@@ -35,6 +35,12 @@ Evaluation happens on demand in a disposable local worker. The definition and re
 
 Use Node.js 22.12 or newer and npm. Run `npm ci`, then `npm run dev` and open the localhost URL. For deployment, run `npm run build` and serve `dist/` over HTTPS. Dependencies and the codec are bundled. The notebook performs no network request with note data.
 
+## TypeScript and Rust, no new JavaScript
+
+New code is TypeScript or Rust. Logic without a user interface goes in Rust crates where it fits, as `crates/panel-view` and `crates/base-view` do: WebAssembly for the browser, a library for the native hosts. `scripts/js-allowlist.txt` lists the JavaScript files that remain. `scripts/check-js.py` fails on any other JavaScript file, and on a listed file that is gone or now generated. The list only shrinks. The remaining files are converted in tested batches. Each module keeps one responsibility, takes what it depends on (loaders, storage, host calls) as parameters, and keeps its interfaces small enough to fake in a test.
+
+In `ardoisix-shell/`, a TypeScript source sits beside the module the notebook serves: `x.mts` gives `x.mjs` and `x.ts` gives `x.js`. Imports name the served module (`./y.mjs`), so every URL stays the same. `npm run build:shell` (bun 1.3.14, pinned in `package-lock.json`) writes the modules file by file, without bundling. The generated modules are committed, and CI checks that they match their sources. `SHARED-UI-SHA256SUMS` lists the sources of converted shared files, and the Ardoisix hosts build those sources themselves. `npm run check` runs the JavaScript check, `tsc --noEmit` in strict mode, the bun unit tests in `tests/unit` and the generated-module check.
+
 ## Public interface
 
 Import `mountNotebook` from the package and await `mountNotebook(mainElement, {home: './'})` on a dedicated page. The optional home link returns to the host application. The page owns the notebook session until it is unloaded. The editor keeps the source in memory until a write is acknowledged. A late save acknowledges only the draft submitted. A conflicting or failed write keeps the pending text available for retry or copying. Each save compares and replaces the selected vault record in one IndexedDB transaction. Concurrent changes to the notebook can require a retry even when they affect different notes.

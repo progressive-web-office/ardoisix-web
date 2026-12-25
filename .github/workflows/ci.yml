@@ -32,6 +32,14 @@ jobs:
       - name: Verify the shared UI and shell manifests
         run: python3 scripts/shared-ui-manifest.py --check
       - run: npm ci
+      - name: Refuse new JavaScript (scripts/js-allowlist.txt)
+        run: python3 scripts/check-js.py
+      - name: Type-check the TypeScript, strict
+        run: npx tsc --noEmit
+      - name: Run the unit tests
+        run: npx bun test tests/unit
+      - name: Verify the modules generated from the TypeScript sources
+        run: npx bun scripts/build-shell.ts --check
       - name: Verify the tag vectors against the JavaScript tag model (WEB-013)
         run: node scripts/tags-vectors.mjs --check
       - run: npm run build
