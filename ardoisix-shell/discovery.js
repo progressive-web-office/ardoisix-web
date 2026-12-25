@@ -26,7 +26,9 @@ export async function notebookSnapshot(host, catalog, {signal} = {}) {
     async graph() {
       // The portable vault contains notes only. Report incomplete reads as unavailable.
       if (files.length !== allowed.size) return null
-      const nodes = paths.map(path => ({path,kind:'note'}))
+      // Each note with its tags, from the PWO note index (WEB-014).
+      const tagsOf = await vault.tagsByNote()
+      const nodes = paths.map(path => ({path,kind:'note',tags:tagsOf(path)}))
       const indices = new Map(paths.map((path,i) => [path,i]))
       const edges = []
       for (const {from,to} of await vault.links()) {
