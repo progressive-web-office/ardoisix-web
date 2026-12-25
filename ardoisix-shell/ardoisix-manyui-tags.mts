@@ -8,16 +8,16 @@
 import type {ManyUI} from './vendor/manyui-web/engine.js'
 import type {mount as Mount} from './vendor/manyui-web/component.js'
 
-/** The input of a panel document (crates/panel-view: src/document.rs, src/links.rs). */
+/** The input of a panel document (crates/panel-view: src/document.rs, src/links.rs, src/backlinks.rs). */
 export type PanelInput = Record<string, unknown>
 /** Builds the JSON of a panel document from its input, or throws why not. */
 export type Build = (input: PanelInput) => string
 /** What loading gives: the checked package and builders, or why not. */
 export type Loaded =
-  | {ok: true, manyui: ManyUI, mount: typeof Mount, build: Build, buildLinks: Build}
+  | {ok: true, manyui: ManyUI, mount: typeof Mount, build: Build, buildLinks: Build, buildBacklinks: Build}
   | {ok: false, reason: string}
 
-type Entry = 'tags_document' | 'links_document'
+type Entry = 'tags_document' | 'links_document' | 'backlinks_document'
 type PanelBuilder = {memory: WebAssembly.Memory, reserve_input(length: number): number, output_ptr(): number} & Record<Entry, () => number>
 
 /** The vendored package, vendor/manyui-web, and the SHA-256 of the files used. */
@@ -32,7 +32,7 @@ export const MANYUI_WEB = Object.freeze({
   }),
 })
 /** The SHA-256 of panel-view.wasm, built by crates/panel-view/build.sh. */
-export const PANEL_VIEW_SHA256 = '7f0023195706cabe9156b6ff7ca7a4c01b528a5bb8aa9bfe072d48dbd447dbb5'
+export const PANEL_VIEW_SHA256 = '00271e15507d7d38f6b61af96fa0589ca0cd76dcc74e8aad631cb9c8435206cc'
 
 const hex = (buffer: ArrayBuffer): string => [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 
@@ -63,7 +63,8 @@ let loading: Promise<Loaded> | null = null
 const here = import.meta.url
 
 /**
- * Load and check the package and the builder once: `{ok: true, manyui, mount, build, buildLinks}`, or
+ * Load and check the package and the builder once: `{ok: true, manyui, mount, build, buildLinks,
+ * buildBacklinks}`, or
  * `{ok: false, reason}`. `base` is the folder of the package, for tests.
  */
 export function loadManyUITags(base?: URL): Promise<Loaded> {
@@ -97,7 +98,8 @@ async function load(base: URL): Promise<Loaded> {
     }
     return {ok: true, manyui, mount,
       build: builder(instance, 'tags_document', 'the tags (a tag or note path it cannot hold)'),
-      buildLinks: builder(instance, 'links_document', 'the links (a path it cannot hold)')}
+      buildLinks: builder(instance, 'links_document', 'the links (a path it cannot hold)'),
+      buildBacklinks: builder(instance, 'backlinks_document', 'the incoming links (a path it cannot hold)')}
   } catch (error) {
     return {ok: false, reason: (error instanceof Error && error.message) || String(error)}
   }
