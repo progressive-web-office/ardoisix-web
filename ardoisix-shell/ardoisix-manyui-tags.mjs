@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Generated from ardoisix-manyui-tags.mts by scripts/build-shell.ts: edit the source, not this file.
 export const MANYUI_WEB = Object.freeze({
-  revision: "7b15015dd735",
-  manifest: "8220b4ede2579f61ebf0b9bebb6cddd7af3013034a87ef363cd26ed3cca23b5c",
+  revision: "49bb03899441",
+  manifest: "1514bb5cda8f9e246b455527901f1749420674a9296817117eb4244024fe3c29",
   files: Object.freeze({
-    "engine.js": "74a60f4768098127d78304cf31a5d824bff27e2654b33b123f69e61f5ac9f94f",
-    "component.js": "e98e60bd383adaeb8024b9d860db38901823612a7715678fb220090a257ba624",
-    "manyui-web.css": "3cd7624d364f764579bd6bc36995659a391be732d976328ada768e2b4cfdb492",
-    "manyui_web-7b15015dd735-core-ebb59d91b0ab.wasm": "09483277a0f6c1675e25dca92f9209d4cd32b30fd1db71e49f0c4e97cfbf78cf"
+    "engine.js": "73a46c543a5722cd83290a67e81163a70701256d95c9dea7c8a2012c6a1c72a8",
+    "component.js": "16fcf6e2affdb0b97be0bdcb0f46d2672d0325473a0c23ca84a7879c49e344a1",
+    "manyui-web.css": "bc01cd31071725e17c9f3c876f281e9321a2ae4e52e9604de9ebe344dabbe513",
+    "manyui_web-49bb03899441-core-ebb59d91b0ab.wasm": "09483277a0f6c1675e25dca92f9209d4cd32b30fd1db71e49f0c4e97cfbf78cf"
   })
 });
 export const PANEL_VIEW_SHA256 = "224d1e21cca366f51d5a6e554cadff0ef9ddb0eba0044e44233718b791235021";
