@@ -246,7 +246,8 @@ function phoneTools(editor, tools, original, actions) {
       : toolButton(tools.get(id))
     if (!target) continue
     const label = target.getAttribute('aria-label') || target.title
-    const node = button(label, target.textContent, `ardoisix-panel-${id}`, () => { target.click(); later() })
+    const glyph = FORMAT_TOOLS.find(tool => tool.id === id)?.glyph ?? target.textContent
+    const node = button(label, glyph, `ardoisix-panel-${id}`, () => { target.click(); later() })
     if (target.hasAttribute('aria-pressed')) shown.push({node, pressed: () => target.getAttribute('aria-pressed') === 'true'})
     row.append(node)
   }

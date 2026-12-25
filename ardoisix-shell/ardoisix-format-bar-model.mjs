@@ -10,7 +10,8 @@
 /**
  * `source` tells where a tool comes from: `pwo` tools are those of the editor of
  * Progressive Web Office, found by their label (`key` in its messages); `own` tools are
- * Ardoisix's.
+ * Ardoisix's. An optional `glyph` is what the formatting panel shows in place of the
+ * editor's own symbol, when that symbol could be mistaken for a key of the keyboard.
  */
 export const FORMAT_TOOLS = Object.freeze([
   {id: 'undo', label: 'Annuler', source: 'pwo', key: 'common.undo'},
@@ -21,7 +22,7 @@ export const FORMAT_TOOLS = Object.freeze([
   {id: 'underline', label: 'Souligné', source: 'pwo', key: 'common.underline'},
   {id: 'strike', label: 'Barré', source: 'pwo', key: 'common.strike'},
   {id: 'code', label: 'Code dans le texte', source: 'pwo', key: 'doc.inlineCode'},
-  {id: 'clear', label: 'Effacer la mise en forme', source: 'pwo', key: 'fmt.clear'},
+  {id: 'clear', label: 'Effacer la mise en forme', source: 'pwo', key: 'fmt.clear', glyph: 'T\u0338'},
   {id: 'bullets', label: 'Liste à puces', source: 'pwo', key: 'common.bullets'},
   {id: 'numbering', label: 'Liste numérotée', source: 'pwo', key: 'common.numbering'},
   {id: 'wikilink', label: 'Lien vers une note [[ ]]', source: 'own', text: '[[ ]]'},
