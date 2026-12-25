@@ -83,6 +83,8 @@ The web integration selects French within the child editor without changing the 
 
 On phones up to 700 CSS pixels wide, the shared notebook shows the active note, its editing modes, a tab counter and a floating menu. The menu exposes the side panels and vault actions. Return from the simple editor after saving drafts to reopen the same note in the shared editor.
 
+While the caret is in a note of the visual editor and the on-screen keyboard shows, one bar above it holds **Insérer** (the insertion tools the host offers), **Commandes**, **Lien vers une note**, **Annuler**, **Rétablir**, **Mise en forme** and **Fermer le clavier**. **Mise en forme** hides the keyboard (`inputmode="none"`, the caret and selection stay) and shows in its place, at the last keyboard's height, a panel with the paragraph styles, the marks, the lists, clear formatting, and indenting and outdenting. Each tool applies to the selection or at the caret, keeps the panel open and shows what is in force. **Clavier**, or touching the text, brings the keyboard back. The Android back button closes the panel first. If the system keeps the keyboard, the panel shows above it.
+
 The visual and reading views show incoming links under the note when enabled in editor settings. Incoming links reuse the PWO note index (one context per citing note). Opening unlinked mentions searches saved Markdown for the note name and aliases and displays up to five lines from each of up to 500 other notes. Both views use the host's granted indexable notes.
 
 The catalogue manager can rename or remove a vault against the generation shown

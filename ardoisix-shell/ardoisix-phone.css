@@ -35,6 +35,8 @@ body.ardoisix-phone.ardoisix-keyboard .note-pane .ardoisix-format-bar {
 body.ardoisix-phone.ardoisix-keyboard :is(.doc-scroll, .note-source) { padding-bottom: 64px; }
 body.ardoisix-phone-animated .ardoisix-phone-menu-button { transition: bottom .2s ease; }
 body.ardoisix-phone.ardoisix-keyboard .ardoisix-phone-menu-button { bottom: calc(var(--ardoisix-keyboard) + 56px); }
+/* Above the formatting panel shown in place of the keyboard, and its bar. */
+body.ardoisix-phone.ardoisix-formatting .ardoisix-phone-menu-button { bottom: calc(var(--ardoisix-keyboard, 0px) + var(--ardoisix-panel, 0px) + 56px); }
 
 /* Menu button at the bottom right. */
 body.ardoisix-phone .ardoisix-phone-menu-button {

@@ -34,6 +34,21 @@ export function keyboardOf({tallest, inner, height, top}) {
   return {top: offset, covered, shown: covered > 0 || offset > 0 || tallest - height >= KEYBOARD}
 }
 
+/**
+ * Height of the on-screen keyboard, measured against the tallest window seen at this width
+ * (Android makes the window shorter, nothing is then covered), or 0 when the visible part is
+ * not shorter by a keyboard (the address bar showing or hiding).
+ */
+export function keyboardHeight({tallest, height}) {
+  const lost = Math.round(tallest - height)
+  return lost >= KEYBOARD ? lost : 0
+}
+
+/** Height of the panel shown in place of the keyboard: the last keyboard's, or 40% of the visible part. */
+export function panelHeight(keyboard, visible) {
+  return keyboard > 0 ? keyboard : Math.round(visible * 0.4)
+}
+
 /** Label of the button listing the open tabs. */
 export function tabsLabel(count, t) {
   return count === 1 ? t('1 onglet ouvert') : t('{0} onglets ouverts', [count])

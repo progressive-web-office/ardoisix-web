@@ -148,7 +148,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
   const noteMenu=mountNoteMenu({shell,kind:'web',allowTitleRename:typeof shell.host.renameNote === 'function',
     find:replace=>vault.findInEditor(replace),
     say:text=>{document.getElementById('status').textContent=text}})
-  return {settings,about,start,handleShortcut,dispose(){
+  return {settings,about,start,handleShortcut,openCommands:palette,dispose(){
     noteMenu?.dispose()
     lifetime.abort();ribbon.dispose();button.remove();start.dispose();settings.dispose();about.dispose();theme.remove()
   }}

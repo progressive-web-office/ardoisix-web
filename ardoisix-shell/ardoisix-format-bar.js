@@ -9,7 +9,8 @@
  */
 
 import modules from './modules.js'
-import {FORMAT_TOOLS, formatBarItems, formatBarMode, wikiName} from './ardoisix-format-bar-model.mjs'
+import {FORMAT_TOOLS, INSERT_TOOLS, KEYBOARD_BAR, PANEL_TOOLS, formatBarItems, formatBarMode, panelStyles, wikiName} from './ardoisix-format-bar-model.mjs'
+import {panelHeight} from './ardoisix-phone-model.mjs'
 import {matchNotes, noteLabel} from './ardoisix-note-picker-model.mjs'
 
 /** Notes offered at once by the wikilink tool. */
@@ -172,10 +173,208 @@ function ownTool(tool, editor, actions) {
   return group
 }
 
+/** Closes the formatting panel open on a phone, if any. */
+let closeOpenPanel = null
+
+/**
+ * For a host's own back button (Android): close the formatting panel, keeping the keyboard
+ * hidden and the caret, and tell whether one was open.
+ */
+export function closeFormatPanel() {
+  if (!closeOpenPanel) return false
+  closeOpenPanel()
+  return true
+}
+
+/** Tools never take the focus: the editor keeps its caret and selection, and the keyboard stays as it is. */
+function keepFocus(node) {
+  const hold = event => { if (event.target.closest('button')) event.preventDefault() }
+  node.addEventListener('pointerdown', hold)
+  node.addEventListener('mousedown', hold)
+}
+
+/** The button of a tool of the format bar (the sketch tool is a group). */
+const toolButton = node => node?.matches?.('button') ? node : node?.querySelector?.('button')
+
+/** Names of the paragraph styles in the panel. */
+const STYLE_NAMES = {normal: 'Corps', h1: 'Titre 1', h2: 'Titre 2', h3: 'Titre 3', h4: 'Titre 4', h5: 'Titre 5'}
+
+/**
+ * On a phone, the bar above the on-screen keyboard and the formatting panel shown in its
+ * place (inputmode="none" hides the keyboard and keeps the caret). The panel holds the tools
+ * of the format bar, run through their buttons: their commands and pressed states are the
+ * editor's own.
+ */
+function phoneTools(editor, tools, original, actions) {
+  const view = editor.view
+  const dom = view.dom
+  const host = editor.element
+  const button = (label, glyph, className, run) => {
+    const node = element('button', {type: 'button', textContent: glyph, title: label, className})
+    node.setAttribute('aria-label', label)
+    node.addEventListener('click', run)
+    return node
+  }
+
+  // --- The formatting panel -----------------------------------------------------------
+  const panel = element('div', {className: 'ardoisix-format-panel'})
+  panel.setAttribute('role', 'group')
+  panel.setAttribute('aria-label', 'Mise en forme')
+  keepFocus(panel)
+  const shown = []
+  // The list of paragraph styles is in the format bar when chosen, otherwise in the editor's own bar.
+  const select = tools.get('style') ?? original.querySelector('select')
+  if (select) {
+    const row = element('div', {className: 'ardoisix-format-panel-styles'})
+    for (const value of panelStyles([...select.options].map(option => option.value))) {
+      const node = button(STYLE_NAMES[value], STYLE_NAMES[value], `ardoisix-panel-style-${value}`, () => {
+        select.value = value
+        select.dispatchEvent(new Event('change', {bubbles: true}))
+        later()
+      })
+      shown.push({node, pressed: () => select.value === value})
+      row.append(node)
+    }
+    panel.append(row)
+  }
+  const indent = {outdent: 'para.indentLess', indent: 'para.indentMore'}
+  const all = [...original.querySelectorAll('button')]
+  const row = element('div', {className: 'ardoisix-format-panel-tools'})
+  for (const id of PANEL_TOOLS) {
+    const target = indent[id]
+      ? all.find(node => node.getAttribute('aria-label') === translate(indent[id]) || node.title === translate(indent[id]))
+      : toolButton(tools.get(id))
+    if (!target) continue
+    const label = target.getAttribute('aria-label') || target.title
+    const node = button(label, target.textContent, `ardoisix-panel-${id}`, () => { target.click(); later() })
+    if (target.hasAttribute('aria-pressed')) shown.push({node, pressed: () => target.getAttribute('aria-pressed') === 'true'})
+    row.append(node)
+  }
+  panel.append(row)
+  const refresh = () => { for (const {node, pressed} of shown) node.setAttribute('aria-pressed', String(pressed())) }
+  let frame = 0
+  const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(refresh) }
+
+  // --- Showing and hiding the keyboard and the panel -----------------------------------
+  let open = false
+  const root = document.documentElement
+  const keyboard = mode => dom.setAttribute('inputmode', mode)
+  /** The keyboard again at the caret kept: a new focus makes the system show it. */
+  const showKeyboard = () => {
+    const selection = view.state.selection
+    keyboard('text')
+    dom.blur()
+    dom.focus({preventScroll: true})
+    view.dispatch(view.state.tr.setSelection(selection).setMeta('addToHistory', false))
+  }
+  const back = () => close({keyboard: false, history: false})
+  function show() {
+    if (open || !view.editable) return
+    const measured = parseFloat(getComputedStyle(root).getPropertyValue('--ardoisix-keyboard-height')) || 0
+    root.style.setProperty('--ardoisix-panel', `${panelHeight(measured, globalThis.visualViewport?.height ?? innerHeight)}px`)
+    keyboard('none')
+    open = true
+    host.classList.add('ardoisix-panel-open')
+    document.body.classList.add('ardoisix-formatting')
+    formatKey.textContent = 'ABC'
+    formatKey.title = 'Clavier'
+    formatKey.setAttribute('aria-label', 'Clavier')
+    formatKey.setAttribute('aria-pressed', 'true')
+    // The panel of another editor gives way, leaving its step of the history to this one.
+    closeOpenPanel?.({history: false})
+    closeOpenPanel = options => close({keyboard: false, ...options})
+    // The back button of Android goes back one step: the panel closes first.
+    if (!history.state?.ardoisixPanel) history.pushState({...history.state, ardoisixPanel: true}, '')
+    addEventListener('popstate', back)
+    document.addEventListener('selectionchange', later)
+    refresh()
+  }
+  function close({keyboard: again, history: step = true}) {
+    if (!open) return
+    open = false
+    closeOpenPanel = null
+    removeEventListener('popstate', back)
+    document.removeEventListener('selectionchange', later)
+    if (step && history.state?.ardoisixPanel) history.back()
+    host.classList.remove('ardoisix-panel-open')
+    document.body.classList.remove('ardoisix-formatting')
+    root.style.removeProperty('--ardoisix-panel')
+    const entry = KEYBOARD_BAR.find(item => item.id === 'format')
+    formatKey.textContent = entry.glyph
+    formatKey.title = entry.label
+    formatKey.setAttribute('aria-label', entry.label)
+    formatKey.setAttribute('aria-pressed', 'false')
+    if (again) showKeyboard()
+  }
+  // Touching the text brings the keyboard back where touched.
+  dom.addEventListener('pointerdown', () => {
+    if (open) close({keyboard: false})
+    if (dom.getAttribute('inputmode') === 'none') keyboard('text')
+  }, true)
+  dom.addEventListener('blur', () => { if (!open && dom.getAttribute('inputmode') === 'none') dom.removeAttribute('inputmode') })
+  host.addEventListener('keydown', event => { if (open && event.key === 'Escape') { event.preventDefault(); close({keyboard: true}) } })
+
+  // --- Insérer ------------------------------------------------------------------------
+  const inserts = () => INSERT_TOOLS.map(id => {
+    if (id === 'drawing' && actions.drawing) return {id, label: FORMAT_TOOLS.find(tool => tool.id === id).label, run: () => actions.drawing()}
+    if (id === 'equation' && actions.equation) return {id, label: 'Équation', run: () => actions.equation()}
+    const target = toolButton(tools.get(id))
+    return target && {id, label: id === 'table' ? 'Tableau' : target.getAttribute('aria-label') || target.title, run: () => target.click()}
+  }).filter(Boolean)
+  function insertMenu(anchor) {
+    document.querySelector('.ardoisix-insert-menu')?.remove()
+    const menu = element('div', {className: 'ardoisix-insert-menu'})
+    menu.setAttribute('role', 'menu')
+    menu.setAttribute('aria-label', 'Insérer')
+    keepFocus(menu)
+    const quit = () => { menu.remove(); document.removeEventListener('pointerdown', outside, true); removeEventListener('keydown', key, true) }
+    const outside = event => { if (!menu.contains(event.target) && !anchor.contains(event.target)) quit() }
+    const key = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); quit() } }
+    for (const item of inserts()) {
+      const node = element('button', {type: 'button', textContent: item.label})
+      node.setAttribute('role', 'menuitem')
+      node.addEventListener('click', () => { quit(); item.run() })
+      menu.append(node)
+    }
+    const box = anchor.getBoundingClientRect()
+    Object.assign(menu.style, {position: 'fixed', bottom: `${innerHeight - box.top + 4}px`, left: `${Math.max(8, Math.min(box.left, innerWidth - 248))}px`})
+    document.body.append(menu)
+    document.addEventListener('pointerdown', outside, true)
+    addEventListener('keydown', key, true)
+  }
+
+  // --- The bar ------------------------------------------------------------------------
+  const commands = () => actions.commands ?? globalThis.ardoisixVault?.openCommands
+  const runs = {
+    insert: node => insertMenu(node),
+    commands: () => { close({keyboard: false}); commands()?.() },
+    wikilink: node => wikilink(editor, node),
+    undo: () => toolButton(tools.get('undo'))?.click(),
+    redo: () => toolButton(tools.get('redo'))?.click(),
+    format: () => open ? close({keyboard: true}) : show(),
+    close: () => { close({keyboard: false}); keyboard('none') },
+  }
+  const bar = element('div', {className: 'ardoisix-keyboard-bar'})
+  bar.setAttribute('role', 'toolbar')
+  bar.setAttribute('aria-label', 'Saisie sur téléphone')
+  keepFocus(bar)
+  let formatKey
+  for (const entry of KEYBOARD_BAR) {
+    const node = button(entry.label, entry.glyph, `ardoisix-key-${entry.id}`, () => { runs[entry.id](node); if (open) later() })
+    if (entry.id === 'format') { formatKey = node; node.setAttribute('aria-pressed', 'false') }
+    if (entry.id === 'insert') node.setAttribute('aria-haspopup', 'menu')
+    if (entry.id === 'commands') node.hidden = !commands()
+    bar.append(node)
+  }
+  host.append(bar, panel)
+}
+
 /**
  * Give the visual editor `editor` the format bar; `actions.equation` inserts an equation,
  * `actions.drawing(where)`, when the interface draws, a sketch where the vault settings say or
- * at `where` (`note`, `file`), offered by ▾ when `actions.drawingPlaces`.
+ * at `where` (`note`, `file`), offered by ▾ when `actions.drawingPlaces`. On a phone,
+ * `actions.commands` (or the vault's `openCommands`) opens the command palette from the bar
+ * above the on-screen keyboard.
  */
 export async function mountFormatBar(editor, actions = {}) {
   const host = editor?.element
@@ -209,4 +408,5 @@ export async function mountFormatBar(editor, actions = {}) {
   const entry = {element: bar, render: () => bar.replaceChildren(...settings.items.map(id => tools.get(id)).filter(Boolean))}
   bars.set(bar, entry)
   entry.render()
+  if (editor.view?.dom) phoneTools(editor, tools, original, actions)
 }

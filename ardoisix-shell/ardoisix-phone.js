@@ -8,7 +8,7 @@
 // when scrolling up.
 
 import {t} from './ardoisix-i18n.js'
-import {PHONE_QUERY, barsAfterScroll, keyboardOf, noticeOf, sideSwipe, tabsLabel} from './ardoisix-phone-model.mjs'
+import {PHONE_QUERY, barsAfterScroll, keyboardHeight, keyboardOf, noticeOf, sideSwipe, tabsLabel} from './ardoisix-phone-model.mjs'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const DISMISS = 70
@@ -296,6 +296,9 @@ export function mountPhone({sides} = {}) {
       root.setProperty('--ardoisix-viewport-top', `${keyboard.top}px`)
       root.setProperty('--ardoisix-keyboard', `${keyboard.covered}px`)
       body.classList.toggle('ardoisix-keyboard', keyboard.shown)
+      // The last keyboard's height, kept once it hides: the formatting panel takes its place.
+      const lost = off ? 0 : keyboardHeight({tallest, height: viewport.height})
+      if (lost) root.setProperty('--ardoisix-keyboard-height', `${lost}px`)
     }
     viewport.addEventListener('resize', follow)
     viewport.addEventListener('scroll', follow)
