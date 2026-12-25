@@ -9,13 +9,18 @@ shell = Path(__file__).resolve().parents[1] / "ardoisix-shell"
 # needs the vendored package and panel-view.wasm beside it (WEB-013).
 web_only = {"ardoisix-shared-shell.mjs", "ardoisix-shared-right-panel.mjs",
             "ardoisix-shared-right-panel.css", "ardoisix-panel-scope.mjs",
-            "ardoisix-manyui-tags.mjs"}
+            "ardoisix-manyui-tags.mts", "ardoisix-manyui-tags.mjs"}
 common_sum = "SHARED-UI-SHA256SUMS"
 shell_sum = "SHELL-SHA256SUMS"
 files = sorted(p for p in shell.rglob("*")
                if p.is_file() and p.relative_to(shell).as_posix() not in {common_sum, shell_sum})
+# A module generated from its TypeScript source (scripts/build-shell.ts) is shared as that
+# source, which each host builds.
+SOURCES = {".mjs": ".mts", ".js": ".ts"}
+generated = {p for p in files if p.suffix in SOURCES and p.with_suffix(SOURCES[p.suffix]).exists()}
 common = [p for p in files if p.parent == shell and p.name.startswith("ardoisix-")
-          and p.name not in web_only and p.suffix in {".js", ".mjs", ".css", ".svg"}]
+          and p.name not in web_only and p not in generated
+          and p.suffix in {".js", ".mjs", ".ts", ".mts", ".css", ".svg"} and not p.name.endswith(".d.ts")]
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true")
