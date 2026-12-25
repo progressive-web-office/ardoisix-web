@@ -57,7 +57,7 @@ Import `mountNotebook` from the package and await `mountNotebook(mainElement, {h
 - **WEB-008 (Must).** When a host supplies the shared desktop workspace, the notebook shall open it against the unlocked vault, route revision-checked edits and creation to that vault, and preserve drafts if leaving fails. A workspace loading failure shall leave the simple Markdown workspace available.
 - **WEB-009 (Must).** From the vault chooser, deleting a clear or locked encrypted vault shall require its exact name and explicit confirmation. Cancellation and concurrent changes shall preserve the vault. Successful deletion shall remove only the selected local record and its catalogue entry.
 
-Run `npx playwright install chromium` then `npm test`. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
+Run `npx playwright install chromium` then `npm test`. The notebook tests need the PWO embed distribution: set `PWO_EMBED_DIST` to an extracted one, or they are skipped. Continuous integration checks the manifests and both builds, then builds the PWO embed distribution that Ardoisix pins (`PWO_COMMIT` in `.github/workflows/ci.yml`) reproducibly, verifies its fingerprint (`scripts/embed-fingerprint.py`) and runs every test in Chromium against it. To use an installed Chromium-compatible browser, set `CHROMIUM_PATH` to its executable. Tests use synthetic notes, separate tabs, a wrong password, a failed write and direct inspection of the stored record.
 
 ## Licence and provenance
 
