@@ -32,8 +32,25 @@ jobs:
       - name: Verify the shared UI and shell manifests
         run: python3 scripts/shared-ui-manifest.py --check
       - run: npm ci
+      - name: Verify the tag vectors against the JavaScript tag model (WEB-013)
+        run: node scripts/tags-vectors.mjs --check
       - run: npm run build
       - run: npm run build:portable
+
+  # The Rust panel builder: its tests against the tag vectors, and the committed module
+  # rebuilt byte for byte with the toolchain PROVENANCE.md names.
+  panel-view:
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.98.1
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown
+      - run: cargo test --locked
+        working-directory: crates/panel-view
+      - run: crates/panel-view/build.sh
+      - name: Verify the module is the committed one
+        run: git diff --exit-code ardoisix-shell/panel-view.wasm
 
   pwo-embed:
     runs-on: ubuntu-latest

@@ -46,7 +46,7 @@ export function toggleModule(disabled, id, on) {
 }
 
 export const DEVICE_DEFAULTS = Object.freeze({attachmentOpen: 'tab', language: 'system', theme: 'system', style: 'slate', accent: null, customThemes: [], customStyle: null, startRecent: true, textSize: 16, inkWidth: 'full', embedBackground: 'light', zoom: 100, ribbon: true, ribbonLayout: null, ribbonHidden: [], markdownSyntax: true,
-  formatBar: 'always', formatBarItems: null, autosave: true, baseBlocks: 'auto'})
+  formatBar: 'always', formatBarItems: null, autosave: true, baseBlocks: 'auto', manyuiTags: false})
 export const VAULT_DEFAULTS = Object.freeze({
   sort: 'asc', autoReveal: true, showWikiBrackets: false, readableLineLength: true, lineWidth: 88, lockAfterMinutes: 0, newNoteTemplate: '', newNoteFolder: '', templatesFolder: '', recentCount: 20, backlinksInNote: true, disabledModules: [],
   dailyFolder: 'Daily notes', dailyFormat: 'YYYY/MM/YYYY-MM-DD', dailyHeading: 'full', dailyTemplate: '',
@@ -61,6 +61,8 @@ const canSelfUpdate = context => context.android === true || context.desktop ===
 
 /** Settings of core modules, shown under their module while it is on. */
 const MODULE_ROWS = [
+  {id: 'manyuiTags', requires: 'tags', scope: 'device', type: 'toggle', label: 'Panneau ManyUI (expérimental)',
+    description: 'Dessine le panneau des mots-clés avec ManyUI-rs. Si son paquet manque ou refuse les mots-clés, le panneau habituel revient.'},
   {id: 'dailyFolder', requires: 'calendar', scope: 'vault', type: 'folder', label: 'Dossier des notes du jour',
     placeholder: 'Racine du coffre',
     description: 'Dossier où le calendrier crée et retrouve les notes du jour (majuscules indifférentes) ; vide pour la racine du coffre. Les notes du jour rangées dans ses sous-dossiers sont aussi retrouvées.'},

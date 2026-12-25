@@ -5,9 +5,11 @@ import hashlib
 from pathlib import Path
 
 shell = Path(__file__).resolve().parents[1] / "ardoisix-shell"
-# These adapters mount the shared views in the browser document.
+# These adapters mount the shared views in the browser document. The ManyUI tags loader
+# needs the vendored package and panel-view.wasm beside it (WEB-013).
 web_only = {"ardoisix-shared-shell.mjs", "ardoisix-shared-right-panel.mjs",
-            "ardoisix-shared-right-panel.css", "ardoisix-panel-scope.mjs"}
+            "ardoisix-shared-right-panel.css", "ardoisix-panel-scope.mjs",
+            "ardoisix-manyui-tags.mjs"}
 common_sum = "SHARED-UI-SHA256SUMS"
 shell_sum = "SHELL-SHA256SUMS"
 files = sorted(p for p in shell.rglob("*")
