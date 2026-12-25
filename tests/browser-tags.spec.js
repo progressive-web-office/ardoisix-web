@@ -72,6 +72,21 @@ test('WEB-014 the panels say when properties are unknown and when notes were lef
   await expect(page.locator('section[aria-label="Toutes les propriétés"] [role="status"]')).toHaveText('Propriétés indisponibles.')
 })
 
+test('WEB-014 with no tags in the notes read, the status line says so and how many notes were left out', async ({page}) => {
+  await page.goto('./')
+  const status = async summary => page.evaluate(async summary => {
+    const {mountVaultPanels} = await import('/ardoisix-shell/ardoisix-vault-panels.js')
+    const panels = mountVaultPanels({summary: {get: async () => summary}, graph: {get: async () => ({nodes: [], edges: []})},
+      values: async () => [], open: () => {}, current: () => undefined})
+    document.body.replaceChildren(panels.tags)
+    panels.start()
+  }, summary)
+  await status({tags: [], properties: null, notes: 9, skipped: 3})
+  await expect(page.locator('section[aria-label="Mots-clés"] [role="status"]')).toHaveText('Aucun mot-clé dans les notes lues, 3 notes non lues')
+  await status({tags: [], properties: null, notes: 9, skipped: 0})
+  await expect(page.locator('section[aria-label="Mots-clés"] [role="status"]')).toHaveText('Aucun mot-clé dans les notes.')
+})
+
 test.describe('in the notebook', () => {
   test.skip(!dist, 'Set PWO_EMBED_DIST to the extracted PWO distribution')
 
