@@ -1,12 +1,11 @@
 import {test, expect} from '@playwright/test'
-import {basename, join} from 'node:path'
+import {routePwoDist} from './pwo-dist.js'
 
 const dist = process.env.PWO_EMBED_DIST
 test.skip(!dist, 'Set PWO_EMBED_DIST to the extracted PWO distribution')
 
 test('open a linked video in the real notebook, close it and download it from the host', async ({page}) => {
-  await page.route(url => url.pathname === '/embed.js', route => route.fulfill({path:join(dist,'embed.js')}))
-  await page.route('**/assets/*', route => route.fulfill({path:join(dist,'assets',basename(new URL(route.request().url()).pathname))}).catch(() => route.abort()))
+  await routePwoDist(page, dist)
   await page.goto('./')
   await page.evaluate(async () => {
     const {connect} = await import('/src/storage.js')
