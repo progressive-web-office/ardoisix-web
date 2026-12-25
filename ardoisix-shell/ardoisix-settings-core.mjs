@@ -61,8 +61,8 @@ const canSelfUpdate = context => context.android === true || context.desktop ===
 
 /** Settings of core modules, shown under their module while it is on. */
 const MODULE_ROWS = [
-  {id: 'manyuiTags', requires: 'tags', scope: 'device', type: 'toggle', label: 'Panneau ManyUI (expérimental)',
-    description: 'Dessine le panneau des mots-clés avec ManyUI-rs. Si son paquet manque ou refuse les mots-clés, le panneau habituel revient.'},
+  {id: 'manyuiTags', requires: 'tags', scope: 'device', type: 'toggle', label: 'Panneaux ManyUI (expérimental)',
+    description: 'Dessine les panneaux des mots-clés et des liens sortants avec ManyUI-rs. Si son paquet manque ou refuse un panneau, le panneau habituel revient.'},
   {id: 'dailyFolder', requires: 'calendar', scope: 'vault', type: 'folder', label: 'Dossier des notes du jour',
     placeholder: 'Racine du coffre',
     description: 'Dossier où le calendrier crée et retrouve les notes du jour (majuscules indifférentes) ; vide pour la racine du coffre. Les notes du jour rangées dans ses sous-dossiers sont aussi retrouvées.'},

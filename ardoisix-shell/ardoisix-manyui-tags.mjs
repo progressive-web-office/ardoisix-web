@@ -11,7 +11,7 @@ export const MANYUI_WEB = Object.freeze({
     "manyui_web-49bb03899441-core-ebb59d91b0ab.wasm": "09483277a0f6c1675e25dca92f9209d4cd32b30fd1db71e49f0c4e97cfbf78cf"
   })
 });
-export const PANEL_VIEW_SHA256 = "224d1e21cca366f51d5a6e554cadff0ef9ddb0eba0044e44233718b791235021";
+export const PANEL_VIEW_SHA256 = "7f0023195706cabe9156b6ff7ca7a4c01b528a5bb8aa9bfe072d48dbd447dbb5";
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 async function verified(url, digest) {
   const response = await fetch(url);
@@ -22,7 +22,7 @@ async function verified(url, digest) {
     throw new Error(`${url.pathname} does not match its digest`);
   return bytes;
 }
-function builder(instance) {
+function builder(instance, entry, refused) {
   const engine = instance.exports;
   return (input) => {
     const bytes = new TextEncoder().encode(JSON.stringify(input));
@@ -30,9 +30,9 @@ function builder(instance) {
     if (!address)
       throw new Error("the panel builder refused its input");
     new Uint8Array(engine.memory.buffer, address, bytes.length).set(bytes);
-    const length = engine.tags_document();
+    const length = engine[entry]();
     if (!length)
-      throw new Error("the panel builder refused the tags (a tag or note path it cannot hold)");
+      throw new Error(`the panel builder refused ${refused}`);
     return new TextDecoder().decode(new Uint8Array(engine.memory.buffer, engine.output_ptr(), length));
   };
 }
@@ -65,7 +65,13 @@ async function load(base) {
     if (![...document.styleSheets].some((sheet) => sheet.href === href)) {
       document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
     }
-    return { ok: true, manyui, mount, build: builder(instance) };
+    return {
+      ok: true,
+      manyui,
+      mount,
+      build: builder(instance, "tags_document", "the tags (a tag or note path it cannot hold)"),
+      buildLinks: builder(instance, "links_document", "the links (a path it cannot hold)")
+    };
   } catch (error) {
     return { ok: false, reason: error instanceof Error && error.message || String(error) };
   }

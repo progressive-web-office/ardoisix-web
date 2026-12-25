@@ -8,19 +8,17 @@
 import type {ManyUI} from './vendor/manyui-web/engine.js'
 import type {mount as Mount} from './vendor/manyui-web/component.js'
 
-/** The input of the panel builder (crates/panel-view, src/document.rs). */
-export type TagsInput = Record<string, unknown>
-/** What loading gives: the checked package and builder, or why not. */
+/** The input of a panel document (crates/panel-view: src/document.rs, src/links.rs). */
+export type PanelInput = Record<string, unknown>
+/** Builds the JSON of a panel document from its input, or throws why not. */
+export type Build = (input: PanelInput) => string
+/** What loading gives: the checked package and builders, or why not. */
 export type Loaded =
-  | {ok: true, manyui: ManyUI, mount: typeof Mount, build: (input: TagsInput) => string}
+  | {ok: true, manyui: ManyUI, mount: typeof Mount, build: Build, buildLinks: Build}
   | {ok: false, reason: string}
 
-interface PanelBuilder {
-  memory: WebAssembly.Memory
-  reserve_input(length: number): number
-  tags_document(): number
-  output_ptr(): number
-}
+type Entry = 'tags_document' | 'links_document'
+type PanelBuilder = {memory: WebAssembly.Memory, reserve_input(length: number): number, output_ptr(): number} & Record<Entry, () => number>
 
 /** The vendored package, vendor/manyui-web, and the SHA-256 of the files used. */
 export const MANYUI_WEB = Object.freeze({
@@ -34,7 +32,7 @@ export const MANYUI_WEB = Object.freeze({
   }),
 })
 /** The SHA-256 of panel-view.wasm, built by crates/panel-view/build.sh. */
-export const PANEL_VIEW_SHA256 = '224d1e21cca366f51d5a6e554cadff0ef9ddb0eba0044e44233718b791235021'
+export const PANEL_VIEW_SHA256 = '7f0023195706cabe9156b6ff7ca7a4c01b528a5bb8aa9bfe072d48dbd447dbb5'
 
 const hex = (buffer: ArrayBuffer): string => [...new Uint8Array(buffer)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 
@@ -46,15 +44,15 @@ async function verified(url: URL, digest: string): Promise<ArrayBuffer> {
   return bytes
 }
 
-function builder(instance: WebAssembly.Instance): (input: TagsInput) => string {
+function builder(instance: WebAssembly.Instance, entry: Entry, refused: string): Build {
   const engine = instance.exports as unknown as PanelBuilder
   return input => {
     const bytes = new TextEncoder().encode(JSON.stringify(input))
     const address = engine.reserve_input(bytes.length)
     if (!address) throw new Error('the panel builder refused its input')
     new Uint8Array(engine.memory.buffer, address, bytes.length).set(bytes)
-    const length = engine.tags_document()
-    if (!length) throw new Error('the panel builder refused the tags (a tag or note path it cannot hold)')
+    const length = engine[entry]()
+    if (!length) throw new Error(`the panel builder refused ${refused}`)
     return new TextDecoder().decode(new Uint8Array(engine.memory.buffer, engine.output_ptr(), length))
   }
 }
@@ -65,7 +63,7 @@ let loading: Promise<Loaded> | null = null
 const here = import.meta.url
 
 /**
- * Load and check the package and the builder once: `{ok: true, manyui, mount, build}`, or
+ * Load and check the package and the builder once: `{ok: true, manyui, mount, build, buildLinks}`, or
  * `{ok: false, reason}`. `base` is the folder of the package, for tests.
  */
 export function loadManyUITags(base?: URL): Promise<Loaded> {
@@ -97,7 +95,9 @@ async function load(base: URL): Promise<Loaded> {
     if (![...document.styleSheets].some(sheet => sheet.href === href)) {
       document.head.append(Object.assign(document.createElement('link'), {rel: 'stylesheet', href}))
     }
-    return {ok: true, manyui, mount, build: builder(instance)}
+    return {ok: true, manyui, mount,
+      build: builder(instance, 'tags_document', 'the tags (a tag or note path it cannot hold)'),
+      buildLinks: builder(instance, 'links_document', 'the links (a path it cannot hold)')}
   } catch (error) {
     return {ok: false, reason: (error instanceof Error && error.message) || String(error)}
   }

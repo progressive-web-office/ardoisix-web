@@ -20,12 +20,11 @@ pub extern "C" fn reserve_input(len: usize) -> usize {
     })
 }
 
-/// Replace the input buffer with the tags document. Zero signals a refusal.
-#[unsafe(no_mangle)]
-pub extern "C" fn tags_document() -> usize {
+/// Replace the input buffer with the document `build` makes of it. Zero signals a refusal.
+fn replace(build: fn(&str) -> Result<String, String>) -> usize {
     BUFFER.with(|buf| {
         let mut bytes = buf.borrow_mut();
-        let built = std::str::from_utf8(&bytes).map_err(|_| ()).and_then(|text| crate::tags_document(text).map_err(|_| ()));
+        let built = std::str::from_utf8(&bytes).map_err(|_| ()).and_then(|text| build(text).map_err(|_| ()));
         match built {
             Ok(document) => {
                 *bytes = document.into_bytes();
@@ -37,6 +36,18 @@ pub extern "C" fn tags_document() -> usize {
             }
         }
     })
+}
+
+/// The tags document (WEB-013).
+#[unsafe(no_mangle)]
+pub extern "C" fn tags_document() -> usize {
+    replace(crate::tags_document)
+}
+
+/// The outgoing links document (WEB-015).
+#[unsafe(no_mangle)]
+pub extern "C" fn links_document() -> usize {
+    replace(crate::links_document)
 }
 
 #[unsafe(no_mangle)]

@@ -6,6 +6,7 @@
 // the notes (also in an encrypted vault); these panels only show what it found, as text.
 import {filterNames, notesWithTag, outgoingLinks, sortItems, tagTree} from './ardoisix-vault-panels-model.mjs'
 import {namesFile} from './ardoisix-graph-model.mjs'
+import {createManyUIPanel} from './ardoisix-manyui-panel.mjs'
 
 const element = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props)
@@ -111,13 +112,40 @@ function panel(label) {
  * summary and the graph of the vault, `values(name)` reads the values of a property,
  * `open(path)` opens a note and `current()` gives the path of the note shown. `manyui`, when
  * given, is `{enabled(), load()}`: while `enabled()`, ManyUI draws the tags (WEB-013) and the
- * usual list comes back whenever loading, building or drawing fails.
+ * outgoing links (WEB-015), and the usual list comes back whenever loading, building or
+ * drawing fails.
  */
 export function mountVaultPanels({summary, graph, values, open, current, manyui = null}) {
   let stopped = false
   // --- Outgoing links of the open note ------------------------------------------------
   const out = panel('Liens sortants')
   let outgoingFor
+  // Drawn by ManyUI (WEB-015): folded sections, the window and the focus are this host's
+  // state; a new note starts at the top.
+  const linkState = {collapsed: new Set(), offset: 0, focused: null, path: null}
+  const linksView = manyui && createManyUIPanel({
+    screen: 'ardoisix-links', name: 'outgoing links', host: element('div', {className: 'ardoisix-manyui-links'}),
+    load: () => manyui.load(), pick: loaded => loaded.buildLinks,
+    options: {activateOn: 'click', showTitle: false, density: 'compact'},
+    onItem(action, item, raw) {
+      linkState.focused = raw
+      if (item[0] === 'note' && action === 'activate') open(item[1])
+      else if (item[0] === 'section' && (action === 'toggle' || action === 'activate')) {
+        if (!linkState.collapsed.delete(item[1])) linkState.collapsed.add(item[1])
+        void drawOutgoing()
+      }
+    },
+    onNeed(first) { linkState.offset = first; void drawOutgoing() },
+  })
+  function drawManyUILinks(links, path) {
+    if (linkState.path !== path) Object.assign(linkState, {path, offset: 0, focused: null})
+    const paths = items => items.map(item => item.path)
+    return linksView.draw(out.body, {
+      title: 'Liens sortants', labels: {link: 'Lien', count: 'Nombre', found: 'Liens', files: 'Fichiers', missing: 'Non trouvés'},
+      found: paths(links.found), files: paths(links.files), missing: paths(links.missing),
+      collapsed: [...linkState.collapsed], offset: linkState.offset, focused: linkState.focused,
+    })
+  }
   async function drawOutgoing() {
     const path = current()
     outgoingFor = path
@@ -131,6 +159,8 @@ export function mountVaultPanels({summary, graph, values, open, current, manyui 
     if (!links) { out.status.textContent = 'Liens sortants indisponibles.'; out.body.replaceChildren(); return }
     const total = links.found.length + links.files.length + links.missing.length
     out.status.textContent = total ? plural(total, 'lien sortant', 'liens sortants') : 'Aucun lien sortant.'
+    if (total && manyui?.enabled() && await drawManyUILinks(links, path)) return
+    linksView?.close()
     const sections = []
     if (links.found.length) sections.push(element('h3', {textContent: 'Liens'}), paged(links.found, item => noteButton(item.path, open)))
     if (links.files.length) {
@@ -287,9 +317,9 @@ export function mountVaultPanels({summary, graph, values, open, current, manyui 
   let watch = 0
   let manyuiOn = Boolean(manyui?.enabled())
   function poll() {
-    // Turning the ManyUI tags panel on or off draws the tags again.
+    // Turning the ManyUI panels on or off draws the tags and the outgoing links again.
     const on = Boolean(manyui?.enabled())
-    if (on !== manyuiOn) { manyuiOn = on; stale.add(tags.root) }
+    if (on !== manyuiOn) { manyuiOn = on; stale.add(tags.root); stale.add(out.root) }
     for (const [root, draw] of views) {
       if (!visible(root)) continue
       if (stale.has(root) || (root === out.root && current() !== outgoingFor)) {
@@ -316,6 +346,7 @@ export function mountVaultPanels({summary, graph, values, open, current, manyui 
     stop() {
       stopped = true
       closeTagView()
+      linksView?.close()
       clearInterval(watch)
       clearTimeout(changed)
       watch = 0
