@@ -29,7 +29,7 @@ function normalise(path) {
   return parts.join("/");
 }
 export function canvasTarget(from, href, notes) {
-  let target = String(href ?? "").split("#")[0].trim();
+  let target = (String(href ?? "").split("#")[0] ?? "").trim();
   try {
     target = decodeURI(target);
   } catch {

@@ -43,7 +43,7 @@ test('the search keeps the rows holding every word, ignoring case and accents', 
     {key: 'b', rows: [{cells: [{kind: 'list', items: [{kind: 'link', name: 'Été'}, {kind: 'image', src: 'x.png'}]}]}]},
   ]}
   expect(searchResult(result, '  ')).toBe(result)
-  expect(searchResult(result, 'miserables hugo')).toEqual({total: 1, groups: [{key: 'a', rows: [result.groups[0]!.rows[0]]}]})
+  expect(searchResult(result, 'miserables hugo')).toEqual({total: 1, groups: [{key: 'a', rows: [result.groups[0]!.rows[0]!]}]})
   expect(searchResult(result, 'ete x.png').total).toBe(1)
   expect(cellText(null)).toBe('')
   expect(cellText({kind: 'number'})).toBe('')
