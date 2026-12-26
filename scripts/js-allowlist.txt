@@ -35,7 +35,6 @@ ardoisix-shell/ardoisix-shared-shell.mjs
 ardoisix-shell/ardoisix-shared-start.js
 ardoisix-shell/ardoisix-start-documents.mjs
 ardoisix-shell/ardoisix-themes.mjs
-ardoisix-shell/ardoisix-vault-panels-model.mjs
 ardoisix-shell/ardoisix-vault-panels.js
 ardoisix-shell/atlas-live.js
 ardoisix-shell/atlas-plugin.js

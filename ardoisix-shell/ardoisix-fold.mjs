@@ -4,3 +4,4 @@
 export function fold(text) {
   return String(text).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
+export const foldMarks = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

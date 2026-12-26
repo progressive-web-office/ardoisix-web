@@ -4,6 +4,7 @@
 // The graph of the notes: which notes and links a graph view shows (filters, search,
 // local neighbourhood, tags, colour groups) and where it draws them (a force layout).
 // Pure functions without the DOM, so that the rules can be tested in Node.
+import {foldMarks} from './ardoisix-fold.mjs'
 
 /** A node of the graph of the vault: a note, an attachment or a missing target. */
 export interface VaultNode {path: string, kind?: string, tags?: unknown}
@@ -107,7 +108,7 @@ export function graphView(raw: unknown): GraphView {
 }
 
 /** Lower case without accents, for searches. */
-export const normalize = (value: unknown): string => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export const normalize = foldMarks
 
 /**
  * Terms of a search: words and "quoted phrases" anywhere in the path or tags, or
