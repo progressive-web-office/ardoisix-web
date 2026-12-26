@@ -10,7 +10,6 @@ ardoisix-shell/ardoisix-canvas-view.js
 ardoisix-shell/ardoisix-chunks.js
 ardoisix-shell/ardoisix-code.js
 ardoisix-shell/ardoisix-custom-themes-model.mjs
-ardoisix-shell/ardoisix-dock-model.mjs
 ardoisix-shell/ardoisix-dock.mjs
 ardoisix-shell/ardoisix-drawing-actions.mjs
 ardoisix-shell/ardoisix-format-bar.js
