@@ -26,6 +26,18 @@ archive SHA-256 is `d44db39a6c1d8cdedbb805dfaa5c837b55425ed8ee277c5b8572d38a89f7
 The corresponding notices and integration contract are included as
 `RIGHT-PANEL-LICENSE.md` and `RIGHT-PANEL-CONTRACT.md`.
 
+## InkCommons drawings
+
+`ardoisix-shell/inkcommons/` holds the InkCommons builds pinned by Ardoisix
+(Core `3608f36f4137a75bd4d7a388cbf022198d03bcdf`, Plugin
+`48199b00b582592065e8b26474c3d55ecdb367c8`, recogniser from the InkCommons
+adapter `c1990b892b6fcfbb74b899d9e08e11c2f7eb4197`), copied unchanged with
+`PIN.json`, which lists the SHA-256 digest of every file. They are MIT
+licensed; their notices are `LICENSE-*.txt` and `THIRD-PARTY-LICENSES/`
+beside them. Each Ardoisix host keeps its own pinned copy, so they are not
+listed in `SHARED-UI-SHA256SUMS`. This shell does not offer handwriting
+recognition yet.
+
 ## Verifying the shared notebook UI
 
 Pin a Git commit of this repository. Inside `ardoisix-shell`,
