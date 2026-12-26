@@ -12,3 +12,9 @@
 export function fold(text: unknown): string {
   return String(text).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 }
+
+/**
+ * Lower case without combining marks (U+0300 to U+036F), null read as nothing: the searches
+ * of the graph and of the panels over the vault. Unlike `fold`, it keeps signs such as ^.
+ */
+export const foldMarks = (value: unknown): string => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

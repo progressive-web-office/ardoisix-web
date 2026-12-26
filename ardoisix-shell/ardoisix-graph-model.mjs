@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Sébastien Celles
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Generated from ardoisix-graph-model.mts by scripts/build-shell.ts: edit the source, not this file.
+import { foldMarks } from "./ardoisix-fold.mjs";
 export function namesFile(path) {
   const name = String(path).split("/").pop() ?? "";
   const dot = name.lastIndexOf(".");
@@ -75,7 +76,7 @@ export function graphView(raw) {
   }
   return view;
 }
-export const normalize = (value) => String(value ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const normalize = foldMarks;
 export function parseSearch(search) {
   const terms = [];
   for (const match of String(search ?? "").matchAll(/(-?)(?:(tag|path|file):)?(?:"([^"]*)"|(\S+))/gi)) {

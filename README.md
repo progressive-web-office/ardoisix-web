@@ -57,6 +57,8 @@ The seventh batch converted the graph of the notes (`ardoisix-graph-model`): vie
 
 The eighth batch converted choosing a note among many (`ardoisix-note-picker-model`) and the links typed in properties or dropped (`ardoisix-property-links-model`). Both fold case and accents with `ardoisix-fold`, a pure module that is not an entry: each module importing it carries its own copy, and only TypeScript modules import it.
 
+The ninth batch converted what the side panels over the whole vault show (`ardoisix-vault-panels-model`): the tree of tags, the vault summary from the link graph, sorting, filtering and the outgoing links of a note. Its search and the graph's now share `foldMarks` from `ardoisix-fold`.
+
 ## Public interface
 
 Import `mountNotebook` from the package and await `mountNotebook(mainElement, {home: './'})` on a dedicated page. The optional home link returns to the host application. The page owns the notebook session until it is unloaded. The editor keeps the source in memory until a write is acknowledged. A late save acknowledges only the draft submitted. A conflicting or failed write keeps the pending text available for retry or copying. Each save compares and replaces the selected vault record in one IndexedDB transaction. Concurrent changes to the notebook can require a retry even when they affect different notes.
