@@ -3,7 +3,6 @@
 # The JavaScript files that remain (scripts/check-js.py). The list only shrinks.
 ardoisix-shell/ardoisix-attachment-media.mjs
 ardoisix-shell/ardoisix-attachment-tabs.mjs
-ardoisix-shell/ardoisix-base-toolbar-model.mjs
 ardoisix-shell/ardoisix-base-view.js
 ardoisix-shell/ardoisix-calendar.js
 ardoisix-shell/ardoisix-canvas-host.mjs
@@ -29,7 +28,6 @@ ardoisix-shell/ardoisix-note-picker.js
 ardoisix-shell/ardoisix-notes-provider.mjs
 ardoisix-shell/ardoisix-outline-icons.mjs
 ardoisix-shell/ardoisix-panel-scope.mjs
-ardoisix-shell/ardoisix-phone-model.mjs
 ardoisix-shell/ardoisix-phone.js
 ardoisix-shell/ardoisix-property-links-model.mjs
 ardoisix-shell/ardoisix-recorded-replay.mjs
