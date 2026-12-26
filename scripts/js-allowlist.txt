@@ -7,10 +7,8 @@ ardoisix-shell/ardoisix-base-toolbar-model.mjs
 ardoisix-shell/ardoisix-base-view.js
 ardoisix-shell/ardoisix-calendar.js
 ardoisix-shell/ardoisix-canvas-host.mjs
-ardoisix-shell/ardoisix-canvas-model.mjs
 ardoisix-shell/ardoisix-canvas-view.js
 ardoisix-shell/ardoisix-chunks.js
-ardoisix-shell/ardoisix-code-model.mjs
 ardoisix-shell/ardoisix-code.js
 ardoisix-shell/ardoisix-custom-themes-model.mjs
 ardoisix-shell/ardoisix-daily-model.mjs
@@ -21,10 +19,8 @@ ardoisix-shell/ardoisix-format-bar-model.mjs
 ardoisix-shell/ardoisix-format-bar.js
 ardoisix-shell/ardoisix-graph-model.mjs
 ardoisix-shell/ardoisix-i18n-en.mjs
-ardoisix-shell/ardoisix-i18n-model.mjs
 ardoisix-shell/ardoisix-i18n.js
 ardoisix-shell/ardoisix-icons.js
-ardoisix-shell/ardoisix-ink-model.mjs
 ardoisix-shell/ardoisix-ink-replay.mjs
 ardoisix-shell/ardoisix-note-backlinks.js
 ardoisix-shell/ardoisix-note-menu.js

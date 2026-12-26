@@ -43,6 +43,8 @@ In `ardoisix-shell/`, a TypeScript source sits beside the module the notebook se
 
 The first batch converted three pure models: the language of a source (`ardoisix-source-model`), the note title that renames or moves a note (`ardoisix-note-title-model`) and the marked lines of incoming links and mentions (`ardoisix-note-backlinks-model`). Each one now has bun unit tests in `tests/unit`.
 
+The second batch converted four more pure models, each with its bun unit tests: the canvas files of a vault (`ardoisix-canvas-model`), the InkML sketches kept in a note (`ardoisix-ink-model`), the code blocks of the visual editor (`ardoisix-code-model`) and the languages of the interface (`ardoisix-i18n-model`).
+
 ## Public interface
 
 Import `mountNotebook` from the package and await `mountNotebook(mainElement, {home: './'})` on a dedicated page. The optional home link returns to the host application. The page owns the notebook session until it is unloaded. The editor keeps the source in memory until a write is acknowledged. A late save acknowledges only the draft submitted. A conflicting or failed write keeps the pending text available for retry or copying. Each save compares and replaces the selected vault record in one IndexedDB transaction. Concurrent changes to the notebook can require a retry even when they affect different notes.
