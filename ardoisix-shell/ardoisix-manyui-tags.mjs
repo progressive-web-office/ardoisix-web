@@ -11,7 +11,7 @@ export const MANYUI_WEB = Object.freeze({
     "manyui_web-1c7fbb7294a7-core-ebb59d91b0ab.wasm": "6750a69caeac625919968ffd538c37409a3ffc822e422a536245563020cfbe67"
   })
 });
-export const PANEL_VIEW_SHA256 = "7f0023195706cabe9156b6ff7ca7a4c01b528a5bb8aa9bfe072d48dbd447dbb5";
+export const PANEL_VIEW_SHA256 = "00271e15507d7d38f6b61af96fa0589ca0cd76dcc74e8aad631cb9c8435206cc";
 const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 async function verified(url, digest) {
   const response = await fetch(url);
@@ -70,7 +70,8 @@ async function load(base) {
       manyui,
       mount,
       build: builder(instance, "tags_document", "the tags (a tag or note path it cannot hold)"),
-      buildLinks: builder(instance, "links_document", "the links (a path it cannot hold)")
+      buildLinks: builder(instance, "links_document", "the links (a path it cannot hold)"),
+      buildBacklinks: builder(instance, "backlinks_document", "the incoming links (a path it cannot hold)")
     };
   } catch (error) {
     return { ok: false, reason: error instanceof Error && error.message || String(error) };

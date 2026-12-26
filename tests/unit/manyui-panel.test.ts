@@ -26,6 +26,7 @@ function fakes(over: Partial<PanelDeps> = {}) {
     }) as never,
     build: () => '{}',
     buildLinks: (input: Record<string, unknown>) => JSON.stringify(input),
+    buildBacklinks: () => '{}',
   }
   const deps: PanelDeps = {
     screen: 'ardoisix-links', name: 'outgoing links', host,

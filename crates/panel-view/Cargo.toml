@@ -6,7 +6,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 license = "AGPL-3.0-or-later"
-description = "Builds the ManyUI documents of Ardoisix side panels (WEB-013)"
+description = "Builds the ManyUI documents of Ardoisix side panels (WEB-013, WEB-015, WEB-016)"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

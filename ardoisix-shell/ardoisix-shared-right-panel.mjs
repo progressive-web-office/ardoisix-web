@@ -5,6 +5,8 @@ import {mountCalendar} from './ardoisix-calendar.js'
 import {mountVaultPanels} from './ardoisix-vault-panels.js'
 import {summaryFromGraph} from './ardoisix-vault-panels-model.mjs'
 import {loadManyUITags} from './ardoisix-manyui-tags.mjs'
+import {createManyUIBacklinks} from './ardoisix-manyui-backlinks.mjs'
+import {createManyUIPanel} from './ardoisix-manyui-panel.mjs'
 import {createPanelScope} from './ardoisix-panel-scope.mjs'
 import {notebookSnapshot} from './discovery.js'
 
@@ -19,7 +21,10 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   root.setAttribute('aria-label','Panneau des notes')
   const incoming=document.createElement('section'), heading=document.createElement('h2'), body=document.createElement('div')
   heading.textContent='Liens entrants';incoming.setAttribute('aria-label','Liens entrants');incoming.append(heading,body)
-  let alive=true, panels, lastPath, request=0
+  let alive=true, panels, lastPath, request=0, lastManyUI=false
+  // WEB-016: the same experimental setting draws this panel with ManyUI.
+  const manyuiOn=()=>manyuiTags?.()===true
+  const manyuiIncoming=createManyUIBacklinks({panel:createManyUIPanel,load:()=>loadManyUITags(),open:path=>void scope.open(path),host:Object.assign(document.createElement('div'),{className:'ardoisix-manyui-backlinks'})})
   const valid=()=>{try{return alive && isCurrent()===true}catch{return false}}
   const current=()=>valid() ? shell.current() : null
   async function snapshotFor(signal) {
@@ -67,7 +72,10 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
     const found=await incomingRead
     if(!valid() || id!==request || current()!==path)return
     if(!found){body.textContent='Liens entrants indisponibles.';return}
-    if(!found.length){body.textContent='Aucun lien entrant.';return}
+    if(!found.length){manyuiIncoming.close();body.textContent='Aucun lien entrant.';return}
+    if(manyuiOn() && await manyuiIncoming.draw(body,path,found))return
+    if(!valid() || id!==request)return
+    manyuiIncoming.close();body.replaceChildren()
     for(const item of found){const button=document.createElement('button');button.type='button';button.className='ardoisix-shared-backlink';const title=document.createElement('strong'),context=document.createElement('span');title.textContent=item.path.replace(/\.md$/i,'');context.textContent=item.contexts[0] ?? '';button.append(title,context);button.addEventListener('click',()=>void scope.open(item.path));body.append(button)}
   }
   const safeShell={host:shell.host,notes:()=>valid() ? shell.notes() : [],current,open:path=>valid() && shell.open(path),sync:()=>valid() ? shell.sync?.() : undefined}
@@ -82,7 +90,7 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
     root.append(panels.outgoing)
   }
   container.append(root);panels?.start()
-  const poll=()=>{const path=current();if(path!==lastPath)void drawIncoming(path)}
+  const poll=()=>{const path=current(),on=manyuiOn();if(path!==lastPath || on!==lastManyUI){lastManyUI=on;void drawIncoming(path)}}
   const timer=setInterval(poll,300);poll();inline.start()
   return {
     element:root,
@@ -94,6 +102,6 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
       panels && ['tags','Mots-clés',panels.tags],
     ].filter(Boolean),
     refresh(){if(!alive)return;scope.invalidate();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
-    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
+    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();manyuiIncoming.close();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
   }
 }

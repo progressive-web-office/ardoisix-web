@@ -50,6 +50,12 @@ pub extern "C" fn links_document() -> usize {
     replace(crate::links_document)
 }
 
+/// The incoming links document (WEB-016).
+#[unsafe(no_mangle)]
+pub extern "C" fn backlinks_document() -> usize {
+    replace(crate::backlinks_document)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn output_ptr() -> usize {
     BUFFER.with(|buf| buf.borrow().as_ptr() as usize)

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Sébastien Celles
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// One side panel drawn by ManyUI (WEB-013, WEB-015): it mounts the component once in its
+// One side panel drawn by ManyUI (WEB-013, WEB-015, WEB-016): it mounts the component once in its
 // host element, draws each input as a new revision of its screen, passes on only the
 // intents of the revision shown, and says once why it gives the usual panel back.
 import type {Build, Loaded, PanelInput} from './ardoisix-manyui-tags.mjs'
