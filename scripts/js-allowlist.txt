@@ -14,7 +14,6 @@ ardoisix-shell/ardoisix-daily-model.mjs
 ardoisix-shell/ardoisix-dock-model.mjs
 ardoisix-shell/ardoisix-dock.mjs
 ardoisix-shell/ardoisix-drawing-actions.mjs
-ardoisix-shell/ardoisix-format-bar-model.mjs
 ardoisix-shell/ardoisix-format-bar.js
 ardoisix-shell/ardoisix-graph-model.mjs
 ardoisix-shell/ardoisix-i18n-en.mjs
@@ -32,7 +31,6 @@ ardoisix-shell/ardoisix-phone.js
 ardoisix-shell/ardoisix-property-links-model.mjs
 ardoisix-shell/ardoisix-recorded-replay.mjs
 ardoisix-shell/ardoisix-ribbon-icons.js
-ardoisix-shell/ardoisix-ribbon-model.mjs
 ardoisix-shell/ardoisix-settings-core.mjs
 ardoisix-shell/ardoisix-shared-about.js
 ardoisix-shell/ardoisix-shared-ribbon.js
