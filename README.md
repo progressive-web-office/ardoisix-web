@@ -45,6 +45,8 @@ The first batch converted three pure models: the language of a source (`ardoisix
 
 The second batch converted four more pure models, each with its bun unit tests: the canvas files of a vault (`ardoisix-canvas-model`), the InkML sketches kept in a note (`ardoisix-ink-model`), the code blocks of the visual editor (`ardoisix-code-model`) and the languages of the interface (`ardoisix-i18n-model`).
 
+The third batch converted the toolbar of a base view (`ardoisix-base-toolbar-model`) and the phone layout (`ardoisix-phone-model`), each with its bun unit tests.
+
 ## Public interface
 
 Import `mountNotebook` from the package and await `mountNotebook(mainElement, {home: './'})` on a dedicated page. The optional home link returns to the host application. The page owns the notebook session until it is unloaded. The editor keeps the source in memory until a write is acknowledged. A late save acknowledges only the draft submitted. A conflicting or failed write keeps the pending text available for retry or copying. Each save compares and replaces the selected vault record in one IndexedDB transaction. Concurrent changes to the notebook can require a retry even when they affect different notes.
