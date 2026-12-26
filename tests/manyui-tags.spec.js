@@ -178,7 +178,7 @@ test.describe('in the notebook', () => {
     await page.locator('.browser-panel-picker button', {hasText: 'Mots-clés'}).click()
     const tags = page.locator('section[aria-label="Mots-clés"]')
     await expect(tags.locator('.ardoisix-vault-name')).toHaveText(['#projet', '#été'], {timeout: 10000})
-    await page.keyboard.press('Control+,')
+    await page.keyboard.press('ControlOrMeta+,')
     const settings = page.locator('#ardoisix-settings')
     // The tags module has its own page under the core modules, with its settings.
     await settings.locator('nav').getByText('Mots-clés', {exact: true}).click()

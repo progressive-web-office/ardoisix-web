@@ -86,7 +86,7 @@ test.describe('in the notebook', () => {
     await page.locator('.browser-panel-picker button', {hasText: 'Liens entrants'}).click()
     const incoming = page.locator('section[aria-label="Liens entrants"]').first()
     await expect(incoming.locator('.ardoisix-shared-backlink strong')).toHaveText(['Journal/Lundi', 'Plan'], {timeout: 10000})
-    await page.keyboard.press('Control+,')
+    await page.keyboard.press('ControlOrMeta+,')
     const settings = page.locator('#ardoisix-settings')
     await settings.locator('nav').getByText('Mots-clés', {exact: true}).click()
     await settings.getByRole('switch', {name: 'Panneaux ManyUI (expérimental)'}).check()
