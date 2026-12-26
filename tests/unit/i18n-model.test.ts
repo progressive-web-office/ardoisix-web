@@ -31,5 +31,6 @@ test('a label is known by its French and English names', () => {
 
 test('values go into their placeholders, and a translation keeps the same ones', () => {
   expect(format('{0} sur {total}, {absent}', {0: 3, total: 4})).toBe('3 sur 4, {absent}')
+  expect(format('{0} sur {1}, {2}', ['3', 4])).toBe('3 sur 4, {2}')
   expect(placeholders('{1} puis {0}')).toEqual(['0', '1'])
 })

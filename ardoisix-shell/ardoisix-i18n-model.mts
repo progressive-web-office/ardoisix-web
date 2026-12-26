@@ -72,9 +72,9 @@ export function labelNames(catalog: Catalog = {}): (text: string) => string[] {
   return text => [...new Set([text, english(text), french(text)].filter((name): name is string => name !== undefined))]
 }
 
-/** Put `values` into a text holding {0}, {1}… or {name}. */
-export function format(text: unknown, values: Readonly<Record<string, unknown>> = {}): string {
-  return String(text).replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole))
+/** Put `values` (by name, or by position in a list) into a text holding {0}, {1}… or {name}. */
+export function format(text: unknown, values: Readonly<Record<string, unknown>> | readonly unknown[] = {}): string {
+  return String(text).replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String((values as Readonly<Record<string, unknown>>)[name]) : whole))
 }
 
 /** Placeholders of a text, sorted, to check that a translation keeps them. */

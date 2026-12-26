@@ -38,7 +38,7 @@ function normalise(path: string): string | null {
  * other schemes and paths outside the vault give `null`.
  */
 export function canvasTarget(from: unknown, href: unknown, notes: Iterable<unknown>): string | null {
-  let target = String(href ?? '').split('#')[0].trim()
+  let target = (String(href ?? '').split('#')[0] ?? '').trim()
   try { target = decodeURI(target) } catch { return null }
   if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) return null
   const known = new Map([...notes].map(path => [String(path).toLowerCase(), String(path)]))
