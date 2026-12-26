@@ -47,6 +47,8 @@ The second batch converted four more pure models, each with its bun unit tests: 
 
 The third batch converted the toolbar of a base view (`ardoisix-base-toolbar-model`) and the phone layout (`ardoisix-phone-model`), each with its bun unit tests.
 
+The fourth batch converted the format bar of the visual editor (`ardoisix-format-bar-model`) and the arrangement of the ribbon, with its nested folders (`ardoisix-ribbon-model`).
+
 ## Public interface
 
 Import `mountNotebook` from the package and await `mountNotebook(mainElement, {home: './'})` on a dedicated page. The optional home link returns to the host application. The page owns the notebook session until it is unloaded. The editor keeps the source in memory until a write is acknowledged. A late save acknowledges only the draft submitted. A conflicting or failed write keeps the pending text available for retry or copying. Each save compares and replaces the selected vault record in one IndexedDB transaction. Concurrent changes to the notebook can require a retry even when they affect different notes.
