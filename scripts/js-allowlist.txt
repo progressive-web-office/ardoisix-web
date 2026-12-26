@@ -13,7 +13,6 @@ ardoisix-shell/ardoisix-custom-themes-model.mjs
 ardoisix-shell/ardoisix-dock.mjs
 ardoisix-shell/ardoisix-drawing-actions.mjs
 ardoisix-shell/ardoisix-format-bar.js
-ardoisix-shell/ardoisix-graph-model.mjs
 ardoisix-shell/ardoisix-i18n-en.mjs
 ardoisix-shell/ardoisix-i18n.js
 ardoisix-shell/ardoisix-icons.js
