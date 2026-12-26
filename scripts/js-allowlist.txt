@@ -9,7 +9,6 @@ ardoisix-shell/ardoisix-canvas-host.mjs
 ardoisix-shell/ardoisix-canvas-view.js
 ardoisix-shell/ardoisix-chunks.js
 ardoisix-shell/ardoisix-code.js
-ardoisix-shell/ardoisix-custom-themes-model.mjs
 ardoisix-shell/ardoisix-dock.mjs
 ardoisix-shell/ardoisix-drawing-actions.mjs
 ardoisix-shell/ardoisix-format-bar.js
@@ -34,7 +33,6 @@ ardoisix-shell/ardoisix-shared-settings.js
 ardoisix-shell/ardoisix-shared-shell.mjs
 ardoisix-shell/ardoisix-shared-start.js
 ardoisix-shell/ardoisix-start-documents.mjs
-ardoisix-shell/ardoisix-themes.mjs
 ardoisix-shell/ardoisix-vault-panels.js
 ardoisix-shell/atlas-live.js
 ardoisix-shell/atlas-plugin.js

@@ -59,6 +59,8 @@ The eighth batch converted choosing a note among many (`ardoisix-note-picker-mod
 
 The ninth batch converted what the side panels over the whole vault show (`ardoisix-vault-panels-model`): the tree of tags, the vault summary from the link graph, sorting, filtering and the outgoing links of a note. Its search and the graph's now share `foldMarks` from `ardoisix-fold`.
 
+The tenth batch converted the interface themes and the themes made by the user (`ardoisix-custom-themes-model`). The palette, its colour arithmetic and its style sheet are in `ardoisix-theme-palette`, a pure module that is not an entry; `ardoisix-themes` gives it to the JavaScript modules. Themes are compared by their id, never as objects, since each module carries its own copy of the palette.
+
 ## Public interface
 
 Import `mountNotebook` from the package and await `mountNotebook(mainElement, {home: './'})` on a dedicated page. The optional home link returns to the host application. The page owns the notebook session until it is unloaded. The editor keeps the source in memory until a write is acknowledged. A late save acknowledges only the draft submitted. A conflicting or failed write keeps the pending text available for retry or copying. Each save compares and replaces the selected vault record in one IndexedDB transaction. Concurrent changes to the notebook can require a retry even when they affect different notes.
