@@ -10,17 +10,48 @@ test('open a linked video in the real notebook, close it and download it from th
   await page.evaluate(async () => {
     const {connect} = await import('/src/storage.js')
     const {openSharedWorkspace} = await import('/src/shared-workspace.js')
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 32
-    const stream = canvas.captureStream(10)
-    const recorder = new MediaRecorder(stream,{mimeType:'video/mp4'})
-    const clip = new Promise(resolve => {recorder.ondataavailable = event => resolve(event.data)})
-    recorder.start()
-    canvas.getContext('2d').fillRect(0,0,32,32)
-    await new Promise(resolve => setTimeout(resolve,200))
-    recorder.stop()
-    const file = await clip
-    stream.getTracks().forEach(track => track.stop())
+    // Under load the recorder may get no frame from a single drawing: keep drawing
+    // while it records, and record again until the clip decodes to a 32-pixel frame.
+    const record = async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 32
+      const context = canvas.getContext('2d')
+      const stream = canvas.captureStream(10)
+      const recorder = new MediaRecorder(stream,{mimeType:'video/mp4'})
+      const chunks = []
+      recorder.ondataavailable = event => chunks.push(event.data)
+      const stopped = new Promise(resolve => {recorder.onstop = resolve})
+      let shade = 0
+      const draw = () => {context.fillStyle = `rgb(${shade = (shade + 40) % 256},0,0)`;context.fillRect(0,0,32,32)}
+      draw()
+      recorder.start()
+      const drawing = setInterval(draw,50)
+      await new Promise(resolve => setTimeout(resolve,500))
+      recorder.stop()
+      await stopped
+      clearInterval(drawing)
+      stream.getTracks().forEach(track => track.stop())
+      return new Blob(chunks,{type:'video/mp4'})
+    }
+    const width = async blob => {
+      const probe = document.createElement('video')
+      probe.muted = true
+      const url = URL.createObjectURL(blob)
+      try {
+        return await new Promise(resolve => {
+          probe.onloadeddata = () => resolve(probe.videoWidth)
+          probe.onerror = () => resolve(0)
+          setTimeout(() => resolve(probe.videoWidth),5000)
+          probe.src = url
+        })
+      } finally {URL.revokeObjectURL(url)}
+    }
+    let file
+    for (let attempt = 0; attempt < 3 && !file; attempt++) {
+      const blob = await record()
+      if (await width(blob) === 32) file = blob
+    }
+    if (!file) throw new Error('The browser recorded no decodable video frame')
 
     const db = await connect()
     const vault = await db.importFolder('Media', [
@@ -49,7 +80,7 @@ test('open a linked video in the real notebook, close it and download it from th
   await link.click()
   const video = frame.locator('#view video')
   await expect(video).toBeVisible()
-  await expect.poll(() => video.evaluate(el => el.videoWidth)).toBe(32)
+  await expect.poll(() => video.evaluate(el => el.videoWidth),{timeout:15000}).toBe(32)
   const url = await video.getAttribute('src')
   await expect(frame.locator('#save')).toBeDisabled()
   await frame.getByRole('tab',{name:/A(\.md)?$/}).first().click()
