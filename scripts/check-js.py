@@ -14,7 +14,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 allowlist = root / "scripts" / "js-allowlist.txt"
 skip = {".git", "node_modules", "dist", "dist-portable", "test-results", "playwright-report", "target"}
-third_party = ("ardoisix-shell/vendor/",)
+third_party = ("ardoisix-shell/vendor/", "ardoisix-shell/inkcommons/")
 SOURCES = {".mjs": ".mts", ".js": ".ts", ".cjs": ".cts"}
 
 

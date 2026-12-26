@@ -7,6 +7,8 @@ import {annotateCode, captureDailyEditor} from './ardoisix-code.js'
 import {EMPTY_INK} from './ardoisix-ink-model.mjs'
 import {mountRecordedInkReplay} from './ardoisix-recorded-replay.mjs'
 import {mountInkReplay} from './ardoisix-ink-replay.mjs'
+import {askDelete, createBrowserInkCommons} from './browser-inkcommons.mjs'
+import {t} from './ardoisix-i18n.js'
 
 const drawingLanguages = new Set(['inkml','svg'])
 const maxBytes = 2 * 1024 * 1024
@@ -17,6 +19,16 @@ const textOf = node => node.textBetween(0,node.content.size,'\n','\n')
 export function createBrowserNoteMedia(embed, host, active, say) {
   const urls = new Set()
   const editors = new WeakMap()
+  // WEB-017: linked InkML drawings are shown by the shared InkCommons preview.
+  const inkCommons = createBrowserInkCommons({format:text=>embed.drawingFormat(text),vault:host,shell:()=>globalThis.ardoisixShell,
+    active,say,translate:t,confirm:askDelete(t),copy:text=>navigator.clipboard.writeText(text),
+    deleted:(path,kept)=>{
+      for (const element of document.querySelectorAll('.ardoisix-linked-drawing')) {
+        if (element.dataset.drawingPath!==path || element===kept) continue
+        delete element.dataset.hideLabel
+        element.replaceChildren()
+      }
+    }})
   function blobUrl(bytes, type) {
     const url = URL.createObjectURL(new Blob([bytes],{type}))
     urls.add(url)
@@ -107,6 +119,14 @@ export function createBrowserNoteMedia(embed, host, active, say) {
           const button=document.querySelector('#view .ardoisix-drawing-preview [data-edit-drawing]')
           if (!button) return say('Édition indisponible.')
           button.click()
+        }
+        if (path.toLowerCase().endsWith('.inkml')) {
+          const name=path.split('/').at(-1)
+          if (await inkCommons({holder,path,href,id,read:result,remove,valid,open,edit})) {
+            if (['Croquis','Dessin',name,name.replace(/\.inkml$/i,'')].includes(label)) holder.dataset.hideLabel=''
+            return
+          }
+          if (!valid()) return
         }
         holder.append(preview(result.source,path.toLowerCase().endsWith('.inkml')?'inkml':'svg',edit,trigger=>{
           const name=path.split('/').at(-1)

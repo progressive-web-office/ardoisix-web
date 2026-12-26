@@ -1,0 +1,38 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles
+   SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Linked InkML drawings shown by InkCommons (ardoisix-inkcommons.mjs): picture, replay bar,
+   edit button and the menu of drawing actions, in the colours of the note. */
+.ardoisix-inkcommons { margin: .25rem 0; gap: .2rem .3rem; }
+.ardoisix-inkcommons .inkcommons-picture svg { border-radius: 4px; background-color: var(--ardoisix-embed-background, #fff); }
+.ardoisix-linked-ink[data-width="full"] .ardoisix-inkcommons .inkcommons-picture svg { width: 100%; max-height: none; }
+.ardoisix-inkcommons :is(button, summary) {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: 32px; min-height: 32px; padding: .2rem; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; opacity: .8; cursor: pointer;
+}
+.ardoisix-inkcommons :is(button, summary):is(:hover, :focus-visible), .ardoisix-inkcommons .inkcommons-menu[open] > summary {
+  opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.ardoisix-inkcommons :focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 1px; }
+.ardoisix-inkcommons button[aria-pressed="true"] { opacity: 1; }
+.ardoisix-inkcommons .ardoisix-icon { width: 1.15em; height: 1.15em; }
+.ardoisix-inkcommons :is(.ardoisix-ink-icon-play, .ardoisix-ink-icon-pause) { fill: currentColor; }
+.ardoisix-inkcommons .ardoisix-ink-icon-more { stroke-width: 3.2; }
+.ardoisix-inkcommons .inkcommons-replay input[type=range] { accent-color: var(--accent, #2563eb); }
+.ardoisix-inkcommons .inkcommons-replay-time { color: var(--text-muted, #6b7280); font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ardoisix-inkcommons .inkcommons-menu > summary::-webkit-details-marker { display: none; }
+.ardoisix-inkcommons-menu {
+  position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0; z-index: 30;
+  display: flex; flex-direction: column; min-width: 19rem; max-width: min(26rem, calc(100vw - 16px)); padding: .3rem;
+  background: var(--surface, Canvas); color: var(--text, CanvasText);
+  border: 1px solid var(--border, GrayText); border-radius: 8px; box-shadow: 0 6px 20px #0003;
+}
+.ardoisix-inkcommons .ardoisix-inkcommons-menu > button { justify-content: flex-start; width: 100%; padding: .35rem .6rem; text-align: start; white-space: normal; opacity: 1; }
+@media (pointer: coarse) {
+  .ardoisix-inkcommons :is(button, summary) { min-width: 44px; min-height: 44px; }
+}
+
+/* The question asked before a linked drawing is deleted, where the host has no native dialog. */
+dialog.ardoisix-inkcommons-confirm { width: min(26rem, 92vw); padding: 1.1rem 1.3rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
+dialog.ardoisix-inkcommons-confirm::backdrop { background: rgb(0 0 0 / .35); }
+dialog.ardoisix-inkcommons-confirm .dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
