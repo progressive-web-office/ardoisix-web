@@ -33,7 +33,7 @@ test('frontMatterProperties reads quoted, block and multi-line scalars, comments
 
 test('frontMatterProperties gives no properties where YAML refuses the front matter, or without one', () => {
   for (const source of [
-    front('a: 1', 'a: 2'), front('title: Note: sous-titre'), front('- a', '- b'), front('a: &x 1', 'b: *x'),
+    front('a: 1', 'a: 2'), front('title: Note: sous-titre'), front('- a', '- b'), front('a: *unknown'),
     front('a: [1, 2'), front('a: "open'), front('a: 1', '  b: 2'), '---\na: 1\nTexte sans fin.\n', 'a: 1\n', '',
   ]) expect(frontMatterProperties(source).size).toBe(0)
   expect(kinds('\uFEFF---\r\na: 1\r\n---\r\nTexte.')).toEqual({a: 'number'})
@@ -102,3 +102,43 @@ test('propertyValues keeps at most 500 values of 200 characters, each with its f
   expect(values[0]!.notes[0]).toBe('n000.md')
   expect(values.find(value => value.value.startsWith('x'))!.value).toHaveLength(200)
 })
+
+// The shared corpus (ardoisix-shell/vault-properties-fixtures.json): what the desktop's Rust code
+// gives, or the browser's own answer where it differs by design.
+interface Fixture {
+  name: string
+  notes?: {path: string, source: string}[]
+  generate?: {count: number, path: string, source: string}
+  unreadable?: string[]
+  expected: unknown
+  browser?: {expected: unknown, why: string}
+}
+const CORPUS = await Bun.file(new URL('../../ardoisix-shell/vault-properties-fixtures.json', import.meta.url)).json() as {format: string, fixtures: Fixture[]}
+
+function notesOf(fixture: Fixture): {path: string, source: string}[] {
+  if (!fixture.generate) return fixture.notes ?? []
+  const {count, path, source} = fixture.generate
+  return Array.from({length: count}, (_, i) => {
+    const index = String(i).padStart(5, '0')
+    return {path: path.replaceAll('{index}', index), source: source.replaceAll('{index}', index)}
+  })
+}
+/** What the browser notebook gives: unavailable as soon as a note cannot be read. */
+function browserSummary(fixture: Fixture): unknown {
+  if (fixture.unreadable?.length) return 'unavailable'
+  const notes = notesProperties(notesOf(fixture))
+  const properties = propertySummary(notes)
+  return {notes: notes.length, skipped: 0, properties, values: Object.fromEntries(properties.map(({name}) => [name, propertyValues(notes, name)]))}
+}
+
+test('the shared corpus has its format and a fixture for each case named', () => {
+  expect(CORPUS.format).toBe('ardoisix/vault-properties-fixtures/1')
+  expect(CORPUS.fixtures.map(fixture => fixture.name)).toContain('anchors-aliases')
+  expect(new Set(CORPUS.fixtures.map(fixture => fixture.name)).size).toBe(CORPUS.fixtures.length)
+})
+
+for (const fixture of CORPUS.fixtures) {
+  test(`corpus: ${fixture.name}`, () => {
+    expect(browserSummary(fixture)).toEqual(fixture.browser ? fixture.browser.expected : fixture.expected)
+  })
+}
