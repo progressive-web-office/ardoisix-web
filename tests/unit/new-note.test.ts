@@ -43,7 +43,7 @@ test('new notes start with the chosen template; none keeps them empty; the rest 
   let chosen = 'Modèles/Note.md'
   const wrapped = withNewNoteTemplate(host, {template: () => chosen, fill})
   expect(wrapped.extra).toBe('kept')
-  const created = await wrapped.createAt('Projets/Plan.md') as {kind: string, revision: string}
+  const created = await wrapped.createAt('Projets/Plan.md') as {kind: string, revision?: string}
   expect(created.kind).toBe('created')
   expect(created.revision).toBe('r1')
   expect(sourceOf(host, 'Projets/Plan.md')).toBe('---\ntags: []\n---\n# Plan\n')
@@ -62,7 +62,9 @@ test('a missing template, an existing note or the template itself are left alone
   const wrapped = withNewNoteTemplate(host, {template: () => 'Modèles/Note.md', fill})
   expect((await wrapped.createAt('A.md') as {kind: string}).kind).toBe('exists')
   expect(sourceOf(host, 'A.md')).toBe('texte')
-  expect((await wrapped.createAt('modèles/note.md') as {kind: string}).kind).toBe('exists')
+  // A note created at the path of the template, whatever its case, stays as created.
+  expect((await wrapped.createAt('modèles/note.md') as {kind: string}).kind).toBe('created')
+  expect(sourceOf(host, 'modèles/note.md')).toBe('')
   expect(host.writes.length).toBe(0)
 })
 
