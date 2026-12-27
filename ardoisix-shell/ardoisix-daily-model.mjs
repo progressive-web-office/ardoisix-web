@@ -192,6 +192,10 @@ export function formatHeading(date, heading, lang) {
 export function fillTemplate(template, date, title, settings, lang, now = new Date) {
   return template.replace(/\{\{\s*(title|date|time|heading)(?::([^}]*))?\s*\}\}/g, (_, field, format) => field === "title" ? title : field === "heading" ? formatHeading(date, format?.trim() || settings.heading, lang) : field === "time" ? formatDate(now, format?.trim() || "HH:mm", lang) : formatDate(date, format?.trim() || (settings.format.split("/").pop() ?? settings.format), lang));
 }
+const NEW_NOTE_FIELDS = Object.freeze({ format: "YYYY-MM-DD", folder: "", template: "", heading: "full" });
+export function newNoteText(template, title, date = new Date, lang) {
+  return fillTemplate(template, date, title, NEW_NOTE_FIELDS, lang, date);
+}
 export function dailyText(date, settings, template, lang, now) {
   const title = formatDate(date, settings.format, lang).split("/").pop() ?? "";
   return fillTemplate(template ?? DEFAULT_DAILY_TEMPLATE, date, title, settings, lang, now);
