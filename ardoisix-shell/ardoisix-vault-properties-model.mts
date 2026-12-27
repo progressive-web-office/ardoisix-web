@@ -6,7 +6,8 @@
 // vault summary. It follows the vault summary of the desktop application (vault_summary.rs)
 // on the front matter as the Ardoisix base engine reads it (ardoisix-bases, vault.rs): YAML
 // that the engine refuses gives a note no properties, and a text in the form of a date is a
-// date. Anchors and aliases are not read: a front matter using them gives no properties.
+// date. The fixtures in vault-properties-fixtures.json, made with the desktop's Rust code,
+// check both implementations.
 
 /** A value of front matter. */
 export type Value =
@@ -160,10 +161,36 @@ function mapping(entries: [Node, Node][]): Node {
 const ESCAPES: Record<string, string> = {'0': '\0', a: '\x07', b: '\b', t: '\t', '\t': '\t', n: '\n', v: '\v', f: '\f', r: '\r', e: '\x1b',
   ' ': ' ', '"': '"', '/': '/', '\\': '\\', N: '\x85', _: '\xa0', L: '\u2028', P: '\u2029'}
 
+/** The anchors of one front matter, by name, for its aliases. */
+type Anchors = Map<string, Node>
+
+/** A node under a tag: the core scalar tags choose how the text reads; other tags are ignored. */
+function tagged(tag: string | null, node: Node): Node {
+  if (!tag || node.type !== 'scalar') return node
+  if (tag === '!!str') return {...node, plain: false}
+  if (['!!int', '!!float', '!!bool', '!!null'].includes(tag)) return {...node, plain: true}
+  return node
+}
+
+const ANCHOR = /^&([^\s,[\]{}]+)[ \t]*/
+const TAG = /^(![^\s,[\]{}]*)[ \t]*/
+
+/** The anchor and tag before a node, in either order, and the text after them. */
+function nodeProperties(text: string): {anchor: string | null, tag: string | null, rest: string} {
+  let anchor: string | null = null, tag: string | null = null, rest = text
+  for (;;) {
+    const a: RegExpExecArray | null = anchor === null ? ANCHOR.exec(rest) : null
+    if (a) { anchor = a[1]!; rest = rest.slice(a[0].length); continue }
+    const t: RegExpExecArray | null = tag === null ? TAG.exec(rest) : null
+    if (t) { tag = t[1]!; rest = rest.slice(t[0].length); continue }
+    return {anchor, tag, rest}
+  }
+}
+
 /** Flow nodes and scalars of one text, which may span lines. */
 class Flow {
   at = 0
-  constructor(readonly text: string) {}
+  constructor(readonly text: string, readonly anchors: Anchors = new Map()) {}
 
   get rest(): string { return this.text.slice(this.at) }
   /** Skip spaces, line breaks and comments. */
@@ -180,19 +207,22 @@ class Flow {
 
   node(inFlow: boolean): Node {
     this.space()
+    const {anchor, tag, rest} = nodeProperties(this.rest)
+    this.at = this.text.length - rest.length
+    if (anchor !== null || tag !== null) this.space()
     const first = this.text[this.at]
-    if (first === '&' || first === '*') refuse('anchors and aliases are not read')
-    if (first === '!') {
-      this.at += /^\S*/.exec(this.rest)![0].length
-      this.space()
-      if (this.at >= this.text.length || /[,\]}]/.test(this.text[this.at]!)) return {type: 'scalar', text: '', plain: true}
-      return this.node(inFlow)
+    if (first === '*') {
+      if (anchor !== null || tag !== null) refuse('an alias with an anchor or a tag')
+      const name = /^\*([^\s,[\]{}]+)/.exec(this.rest) ?? refuse('invalid alias')
+      this.at += name[0].length
+      return this.anchors.get(name[1]!) ?? refuse('unknown alias')
     }
-    if (first === '[') return this.sequence()
-    if (first === '{') return this.mapping()
-    if (first === '"') return this.doubleQuoted()
-    if (first === "'") return this.singleQuoted()
-    return this.plain(inFlow)
+    const node = first === undefined || /[,\]}]/.test(first) ? {type: 'scalar', text: '', plain: true} as Node
+      : first === '[' ? this.sequence() : first === '{' ? this.mapping()
+      : first === '"' ? this.doubleQuoted() : first === "'" ? this.singleQuoted() : this.plain(inFlow)
+    const result = tagged(tag, node)
+    if (anchor !== null) this.anchors.set(anchor, result)
+    return result
   }
 
   sequence(): Node {
@@ -202,9 +232,16 @@ class Flow {
       this.space()
       if (this.text[this.at] === ']') { this.at++; return {type: 'sequence', items} }
       if (this.at >= this.text.length) refuse('unclosed sequence')
-      items.push(this.node(true))
+      const item = this.node(true)
       this.space()
-      if (this.text[this.at] === ':') refuse('pairs in a flow sequence are not read')
+      if (this.text[this.at] === ':') {
+        // A pair inside a flow sequence is a mapping of one entry.
+        this.at++
+        this.space()
+        const value: Node = /[,\]]/.test(this.text[this.at] ?? '') ? {type: 'scalar', text: '', plain: true} : this.node(true)
+        items.push(mapping([[item, value]]))
+        this.space()
+      } else items.push(item)
       if (this.text[this.at] === ',') this.at++
       else if (this.text[this.at] !== ']') refuse('invalid flow sequence')
     }
@@ -320,6 +357,7 @@ const isBlank = (text: string): boolean => /^[ \t]*(?:#.*)?$/.test(text)
 /** The block structure of front matter, line by line. */
 class Block {
   at = 0
+  readonly anchors: Anchors = new Map()
   constructor(readonly lines: Line[], readonly raw: string[]) {}
 
   /** The next line holding something, skipping blank and comment lines. */
@@ -332,8 +370,7 @@ class Block {
     if (isItem(line.text)) return this.sequence(line.indent)
     if (splitKey(line.text)) return this.mapping(line.indent)
     this.at++
-    if (/^[|>]/.test(line.text)) return this.blockScalar(line.text, parent)
-    return this.inline(line.text, parent)
+    return this.value(line.text, parent, false)
   }
 
   mapping(indent: number): Node {
@@ -341,7 +378,7 @@ class Block {
     for (let line = this.peek(); line && line.indent === indent && !isItem(line.text); line = this.peek()) {
       const split = splitKey(line.text) ?? refuse('expected a key')
       this.at++
-      entries.push([split.key, this.value(split.rest, indent)])
+      entries.push([split.key, this.value(split.rest, indent, true)])
     }
     const next = this.peek()
     if (next && next.indent > indent) refuse('bad indentation')
@@ -367,21 +404,24 @@ class Block {
     return {type: 'sequence', items}
   }
 
-  /** The value after the `:` of a key at `indent`. */
-  value(rest: string, indent: number): Node {
-    let text = rest.replace(/^[ \t]+/, '')
-    if (text.startsWith('!')) {
-      const tag = /^\S*/.exec(text)![0]
-      text = text.slice(tag.length).replace(/^[ \t]+/, '')
-    }
-    if (/^[&*]/.test(text)) refuse('anchors and aliases are not read')
-    if (isBlank(text)) {
+  /**
+   * A value written after the `:` of a key, or after the `-` of an item, at `indent`; the
+   * items of a sequence may stand at the indentation of a key, not of an item.
+   */
+  value(rest: string, indent: number, key: boolean): Node {
+    const text = rest.replace(/^[ \t]+/, '')
+    const {anchor, tag, rest: after} = nodeProperties(text)
+    let node: Node
+    if (isBlank(after)) {
       const next = this.peek()
-      if (next && (next.indent > indent || (next.indent === indent && isItem(next.text)))) return this.node(next, indent)
-      return {type: 'scalar', text: '', plain: true}
-    }
-    if (/^[|>]/.test(text)) return this.blockScalar(text, indent)
-    return this.inline(text, indent)
+      node = next && (next.indent > indent || (key && next.indent === indent && isItem(next.text))) ? this.node(next, indent)
+        : {type: 'scalar', text: '', plain: true}
+    } else if (/^[|>]/.test(after)) node = this.blockScalar(after, indent)
+    // A flow node or scalar reads its anchor and tag itself.
+    else return this.inline(text, indent)
+    const result = tagged(tag, node)
+    if (anchor !== null) this.anchors.set(anchor, result)
+    return result
   }
 
   /** A flow node or scalar, continued by the lines indented more than `parent`. */
@@ -393,7 +433,7 @@ class Block {
       parts.push(line.text)
       this.at++
     }
-    const flow = new Flow(parts.join('\n').replace(/\n+$/, ''))
+    const flow = new Flow(parts.join('\n').replace(/\n+$/, ''), this.anchors)
     const node = flow.node(false)
     flow.space()
     if (flow.at < flow.text.length) refuse('text after a value')
@@ -509,11 +549,17 @@ function numberText(n: number): string {
   if (Number.isInteger(n) && Math.abs(n) < 1e21) return BigInt(n).toString()
   return decimal(n)
 }
-/** A number in JSON as serde_json writes a float. */
+/** A number in JSON as serde_json writes a float: shortest digits, `.0` when whole, an exponent out of 1e-5 to 1e16. */
 function jsonNumber(n: number): string {
   if (!Number.isFinite(n)) return 'null'
-  if (Number.isInteger(n) && Math.abs(n) < 1e16) return `${n}.0`
-  return String(n).replace('e+', 'e')
+  if (n === 0) return Object.is(n, -0) ? '-0.0' : '0.0'
+  const [mantissa, exponent] = Math.abs(n).toExponential().split('e') as [string, string]
+  const digits = mantissa.replace('.', ''), point = Number(exponent) + 1
+  const text = digits.length <= point && point <= 16 ? `${digits}${'0'.repeat(point - digits.length)}.0`
+    : point > 0 && point <= 16 ? `${digits.slice(0, point)}.${digits.slice(point)}`
+    : point > -5 && point <= 0 ? `0.${'0'.repeat(-point)}${digits}`
+    : `${digits.length === 1 ? digits : `${digits[0]}.${digits.slice(1)}`}e${point > 0 ? '+' : ''}${point - 1}`
+  return (n < 0 ? '-' : '') + text
 }
 /** A value as the engine's `plain` gives it, in JSON. */
 function json(value: Value): string {
