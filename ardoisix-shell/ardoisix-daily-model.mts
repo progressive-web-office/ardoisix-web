@@ -214,6 +214,14 @@ export function fillTemplate(template: string, date: Date, title: string, settin
           : formatDate(date, format?.trim() || (settings.format.split('/').pop() ?? settings.format), lang))
 }
 
+// The fields of the template of an ordinary new note: its date in ISO form, a full heading.
+const NEW_NOTE_FIELDS: Readonly<DailySettings> = Object.freeze({format: 'YYYY-MM-DD', folder: '', template: '', heading: 'full'})
+
+/** The text of a note named `title` from a template, its fields filled as of `date`. */
+export function newNoteText(template: string, title: string, date: Date = new Date(), lang?: string): string {
+  return fillTemplate(template, date, title, NEW_NOTE_FIELDS, lang, date)
+}
+
 /** The text of a new daily note: its template (the built-in one when none) filled. */
 export function dailyText(date: Date, settings: DailySettings, template: string | null | undefined, lang?: string, now?: Date): string {
   const title = formatDate(date, settings.format, lang).split('/').pop() ?? ''

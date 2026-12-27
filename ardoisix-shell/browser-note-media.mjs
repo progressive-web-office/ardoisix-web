@@ -343,6 +343,11 @@ export function createBrowserNoteMedia(embed, host, active, say) {
         if (resource && raster.has(resource.mediaType)) return {url:blobUrl(resource.data,resource.mediaType)}
       }
     }},
+    /** The visual editor of the open note, or null. */
+    editor() {
+      const node = document.querySelector('#view .doc-editor')
+      return node ? editors.get(node) ?? null : null
+    },
     dispose() { for (const url of urls) release(url) },
   }
 }
