@@ -19,6 +19,9 @@ export interface WorkspaceHost {
   read(id:string): ({kind:'opened'; source:string; revision:string} & WorkspaceNote) | {kind:'refused'}
   write(note:{noteId:string;baseRevision:string;source:string}): Promise<{kind:string;revision?:string}>
   create(title:string): Promise<({kind:'created';revision:string} & WorkspaceNote) | {kind:'invalid'|'exists'|'conflict'}>
+  /** The settings the vault keeps (WEB-020): how many recent notes to offer and the notes edited last, the latest first. */
+  vaultSettings?(): {recentCount:number;recentNotes:string[]}
+  setVaultSettings?(patch:{recentCount?:number;recentNotes?:string[]}): Promise<{kind:'saved'|'invalid'|'conflict'|'refused'}>
 }
 /** What the host tells about itself (EMBED-032); `protection` chooses the texts it does not give. */
 export interface WorkspaceProfile {

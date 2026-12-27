@@ -93,7 +93,11 @@ export async function openSharedWorkspace(work, vault, status, mount, initialPat
     }),
     ...(vault.deleteDrawingFile && {deleteDrawingFile(args) {requireCurrent();return vault.deleteDrawingFile(args,()=>current && container.isConnected)}}),
     ...(vault.createDrawingFile && {createDrawingFile(path,source,origin) {requireCurrent();return vault.createDrawingFile(path,source,origin)}}),
-    write(update) {requireCurrent();return vault.write(update)}
+    write(update) {requireCurrent();return vault.write(update)},
+    // The settings the vault keeps, the recent notes among them (WEB-020). Edits record
+    // the recent notes themselves.
+    vaultSettings() {requireCurrent();return vault.settings()},
+    setVaultSettings(patch) {requireCurrent();return vault.saveSettings(patch)}
   }
   function release() {
     current=false

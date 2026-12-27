@@ -5,6 +5,7 @@ import {drawBase} from './ardoisix-base-view.js'
 import {mountCanvas,revokeCanvasPreviews} from './ardoisix-canvas-view.js'
 import {dailyPatch,dailySettings,newNoteText} from './ardoisix-daily-model.mjs'
 import {withNewNoteTemplate} from './ardoisix-new-note.mjs'
+import {browserRecent} from './browser-recent.mjs'
 import {mountBrowserDock} from './browser-dock.mjs'
 import {mountSharedRightPanel} from './ardoisix-shared-right-panel.mjs'
 import {notebookSnapshot} from './discovery.js'
@@ -69,7 +70,9 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
   }
   const embed = await import(modules.fs)
   const media = createBrowserNoteMedia(embed, host, active, text => { document.getElementById('status').textContent = text })
-  const vault = Object.freeze({...capabilities,...media.hooks,openAttachmentLink,markdownOptions:path=>({keepImageLinks:true,exactImageReferences:true,resolveImage:ref=>host.resolveImage?.(path,ref)}),name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openCommands:()=>workbench?.openCommands(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
+  // The notes edited last (WEB-020), from the vault settings of the host; a host may give its own.
+  const recent = browserRecent({host,notes:()=>globalThis.ardoisixShell?.notes() ?? []})
+  const vault = Object.freeze({recentNotes:recent.list,...capabilities,...media.hooks,openAttachmentLink,markdownOptions:path=>({keepImageLinks:true,exactImageReferences:true,resolveImage:ref=>host.resolveImage?.(path,ref)}),name,kind:'web',viewFile,showViewFile,canvasEpoch:()=>epoch,canvasActive:active,openSettings:()=>workbench?.settings.open(),openCommands:()=>workbench?.openCommands(),openAbout:()=>workbench?.about.open(),refreshStart:()=>workbench?.start.refresh(),suppressFilePickers:false,panelChanged:()=>panel?.refresh()})
   globalThis.ardoisixVault = vault
   try {
     const fs = embed
@@ -89,7 +92,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
     } : undefined
     panel = mountSharedRightPanel({container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph,backlinksInNote:()=>preferences.backlinksInNote!==false,manyuiTags:()=>preferences.manyuiTags===true,dailySettings:()=>dailySettings(preferences),saveDaily:value=>Object.assign(preferences,dailyPatch(value)),say:text=>{document.querySelector('#status').textContent=text}})
     dock = mountBrowserDock(panel)
-    workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,dock,panel,preferences,build:fs.BUILD,openPalette:fs.openPalette,editor:media.editor})
+    workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,dock,panel,preferences,build:fs.BUILD,openPalette:fs.openPalette,editor:media.editor,recent})
     return {
       prepareLeave: () => disposed ? Promise.resolve({ok:false,message:'Carnet fermé.'}) : workspace.prepareLeave(),
       dispose() {
