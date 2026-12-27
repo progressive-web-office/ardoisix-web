@@ -1,0 +1,7 @@
+/* SPDX-FileCopyrightText: 2026 Sébastien Celles */
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The dialog choosing a template to insert (ardoisix-template-dialog.mts). */
+dialog.ardoisix-template-dialog { width: min(32rem, 92vw); padding: 1rem 1.2rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); overflow: visible; }
+dialog.ardoisix-template-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+dialog.ardoisix-template-dialog h2 { margin: 0 0 .4rem; font-size: 1.05rem; }
+dialog.ardoisix-template-dialog p { margin: 0 0 .8rem; color: var(--muted); font-size: .88rem; }

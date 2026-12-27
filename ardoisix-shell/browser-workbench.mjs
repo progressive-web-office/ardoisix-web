@@ -11,12 +11,17 @@ import {createAboutWindow} from './ardoisix-shared-about.js'
 import {iconizeDeskbar} from './ardoisix-icons.js'
 import {shortcutLabel} from './ardoisix-settings-core.mjs'
 import {THEMES, themeCss} from './ardoisix-themes.mjs'
+import {createNotePicker} from './ardoisix-note-picker.js'
+import {insertTemplate} from './ardoisix-template-insert.mjs'
+import {templateChooser} from './ardoisix-template-dialog.mjs'
+import {newNoteText} from './ardoisix-daily-model.mjs'
+import {t} from './ardoisix-i18n.js'
 
 const source = 'https://github.com/progressive-web-office/ardoisix-web'
 const pwo = 'https://github.com/progressive-web-office/progressive-web-office.github.io'
 
 
-export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,openPalette}) {
+export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,openPalette,editor=()=>null}) {
   const apple = /Mac|iPad|iPhone/.test(navigator.platform)
   const shortcutText = key => shortcutLabel(key === 'N' ? 'Alt+N' : key,apple)
   const click = selector => document.querySelector(selector)?.click()
@@ -42,8 +47,19 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
       if (status) status.textContent='Création ou ouverture refusée. Le document précédent est conservé.'
     } finally {opening=false}
   }
+  const say=text=>{document.getElementById('status').textContent=text}
+  // Insert a template into the open note (WEB-018); the notes of the templates folder come first.
+  const chooseTemplate=templateChooser({createNotePicker,translate:t,folder:()=>String(preferences.templatesFolder ?? '')})
+  const addTemplate=()=>insertTemplate({editor,current:shell.current,notes:shell.notes,say,translate:t,choose:chooseTemplate,
+    async read(path) {
+      const id=shell.idOf(path)
+      const read=id && await shell.host.read(id)
+      return read?.kind==='opened' && typeof read.source==='string' ? read.source : null
+    },
+    fill:(source,title)=>newNoteText(source,title,new Date(),document.documentElement.lang || 'fr')})
   const commands = [
     {id:'newNote',label:'Nouvelle note',key:'n',run:()=>click('#new')},
+    ...(supports('md') ? [{id:'insertTemplate',label:'Insérer un modèle…',run:()=>void addTemplate()}] : []),
     ...(supports('md') ? [{id:'dailyNote',label:'Note du jour',run:()=>panel.today()},
       {id:'calendarEvents',label:'Calendrier des événements',run:()=>panel.openEvents()}] : []),
     ...(supports('base') ? [{id:'newBase',label:'Nouvelle base',run:()=>createSpecial('newBase')}] : []),
@@ -60,7 +76,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     void openPalette(document.body,commands.filter(command=>command.id!=='commandPalette' && (command.id!=='saveNote' || !document.getElementById('save').disabled)),{label:'Palette de commandes',placeholder:'Rechercher une commande…'})
   }
   const run=id=>commands.find(command=>command.id===id)?.run()
-  const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote','manyuiTags',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate'] : [])])
+  const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote','manyuiTags',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate','templatesFolder','newNoteTemplate'] : [])])
   // The browser turns no core module off: the settings of a module always show.
   const read=row=>row.type==='module' ? true : row.id==='attachmentOpen' ? shell.host.getAttachmentMode?.() ?? 'tab' : commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
   const visible = new Set(['attachmentOpen','bundledTitleFilter','version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
@@ -109,7 +125,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     workspace:document.querySelector('.note-workspace'),apple,shortcutText,current:shell.current,openNote:shell.open,
     recent:()=>[],click,openCommands:palette,hasCalendar:supports('md'),supports:id=>['newNote','find','searchContent','palette'].includes(id) || commands.some(command=>command.id===id),run,
   })
-  const available=new Set(['goto','search','newNote','palette','left','right','settings',...(supports('md') ? ['today','events'] : [])])
+  const available=new Set(['goto','search','newNote','palette','left','right','settings',...(supports('md') ? ['today','events','template'] : [])])
   const ribbon=mountRibbon({notebook:document.getElementById('notebook'),kind:vault.protection,apple,dock,
     arrangement:()=>({layout:read({id:'ribbonLayout'}),hidden:read({id:'ribbonHidden'})}),
     supports:id=>available.has(id),openCommands:palette,openSettings:()=>settings.open(),run,click})
@@ -148,7 +164,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
   document.addEventListener('keydown',handleShortcut,{capture:true,signal:lifetime.signal})
   const noteMenu=mountNoteMenu({shell,kind:'web',allowTitleRename:typeof shell.host.renameNote === 'function',
     find:replace=>vault.findInEditor(replace),
-    say:text=>{document.getElementById('status').textContent=text}})
+    ...(supports('md') ? {insertTemplate:()=>void addTemplate()} : {}),say})
   return {settings,about,start,handleShortcut,openCommands:palette,dispose(){
     noteMenu?.dispose()
     lifetime.abort();ribbon.dispose();button.remove();start.dispose();settings.dispose();about.dispose();theme.remove()

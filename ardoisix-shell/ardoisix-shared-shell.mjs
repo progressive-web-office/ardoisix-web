@@ -3,7 +3,8 @@
 import {mountBrowserWorkbench} from './browser-workbench.mjs'
 import {drawBase} from './ardoisix-base-view.js'
 import {mountCanvas,revokeCanvasPreviews} from './ardoisix-canvas-view.js'
-import {dailyPatch,dailySettings} from './ardoisix-daily-model.mjs'
+import {dailyPatch,dailySettings,newNoteText} from './ardoisix-daily-model.mjs'
+import {withNewNoteTemplate} from './ardoisix-new-note.mjs'
 import {mountBrowserDock} from './browser-dock.mjs'
 import {mountSharedRightPanel} from './ardoisix-shared-right-panel.mjs'
 import {notebookSnapshot} from './discovery.js'
@@ -74,7 +75,10 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
     const fs = embed
     chunkExplorer(fs.Explorer)
     const {mountNotebook} = await import('./shell.js')
-    workspace = await mountNotebook(host)
+    // Notes created from the interface start with the template of new notes (WEB-018).
+    const notebookHost = withNewNoteTemplate(host,{template:()=>String(preferences.newNoteTemplate ?? ''),
+      fill:(source,title)=>newNoteText(source,title,new Date(),document.documentElement.lang || 'fr')})
+    workspace = await mountNotebook(notebookHost)
     if (!workspace || typeof workspace.prepareLeave !== 'function' || typeof workspace.dispose !== 'function')
       throw new Error('Notebook workspace does not expose its lifecycle')
     const isCurrent = () => !disposed && globalThis.ardoisixVault === vault
@@ -85,7 +89,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
     } : undefined
     panel = mountSharedRightPanel({container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph,backlinksInNote:()=>preferences.backlinksInNote!==false,manyuiTags:()=>preferences.manyuiTags===true,dailySettings:()=>dailySettings(preferences),saveDaily:value=>Object.assign(preferences,dailyPatch(value)),say:text=>{document.querySelector('#status').textContent=text}})
     dock = mountBrowserDock(panel)
-    workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,dock,panel,preferences,build:fs.BUILD,openPalette:fs.openPalette})
+    workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,dock,panel,preferences,build:fs.BUILD,openPalette:fs.openPalette,editor:media.editor})
     return {
       prepareLeave: () => disposed ? Promise.resolve({ok:false,message:'Carnet fermé.'}) : workspace.prepareLeave(),
       dispose() {
