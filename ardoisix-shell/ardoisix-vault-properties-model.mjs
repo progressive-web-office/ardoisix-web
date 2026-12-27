@@ -135,12 +135,43 @@ const ESCAPES = {
   L: "\u2028",
   P: "\u2029"
 };
+function tagged(tag, node) {
+  if (!tag || node.type !== "scalar")
+    return node;
+  if (tag === "!!str")
+    return { ...node, plain: false };
+  if (["!!int", "!!float", "!!bool", "!!null"].includes(tag))
+    return { ...node, plain: true };
+  return node;
+}
+const ANCHOR = /^&([^\s,[\]{}]+)[ \t]*/;
+const TAG = /^(![^\s,[\]{}]*)[ \t]*/;
+function nodeProperties(text) {
+  let anchor = null, tag = null, rest = text;
+  for (;; ) {
+    const a = anchor === null ? ANCHOR.exec(rest) : null;
+    if (a) {
+      anchor = a[1];
+      rest = rest.slice(a[0].length);
+      continue;
+    }
+    const t = tag === null ? TAG.exec(rest) : null;
+    if (t) {
+      tag = t[1];
+      rest = rest.slice(t[0].length);
+      continue;
+    }
+    return { anchor, tag, rest };
+  }
+}
 
 class Flow {
   text;
+  anchors;
   at = 0;
-  constructor(text) {
+  constructor(text, anchors = new Map) {
     this.text = text;
+    this.anchors = anchors;
   }
   get rest() {
     return this.text.slice(this.at);
@@ -159,25 +190,23 @@ class Flow {
   }
   node(inFlow) {
     this.space();
-    const first = this.text[this.at];
-    if (first === "&" || first === "*")
-      refuse("anchors and aliases are not read");
-    if (first === "!") {
-      this.at += /^\S*/.exec(this.rest)[0].length;
+    const { anchor, tag, rest } = nodeProperties(this.rest);
+    this.at = this.text.length - rest.length;
+    if (anchor !== null || tag !== null)
       this.space();
-      if (this.at >= this.text.length || /[,\]}]/.test(this.text[this.at]))
-        return { type: "scalar", text: "", plain: true };
-      return this.node(inFlow);
+    const first = this.text[this.at];
+    if (first === "*") {
+      if (anchor !== null || tag !== null)
+        refuse("an alias with an anchor or a tag");
+      const name = /^\*([^\s,[\]{}]+)/.exec(this.rest) ?? refuse("invalid alias");
+      this.at += name[0].length;
+      return this.anchors.get(name[1]) ?? refuse("unknown alias");
     }
-    if (first === "[")
-      return this.sequence();
-    if (first === "{")
-      return this.mapping();
-    if (first === '"')
-      return this.doubleQuoted();
-    if (first === "'")
-      return this.singleQuoted();
-    return this.plain(inFlow);
+    const node = first === undefined || /[,\]}]/.test(first) ? { type: "scalar", text: "", plain: true } : first === "[" ? this.sequence() : first === "{" ? this.mapping() : first === '"' ? this.doubleQuoted() : first === "'" ? this.singleQuoted() : this.plain(inFlow);
+    const result = tagged(tag, node);
+    if (anchor !== null)
+      this.anchors.set(anchor, result);
+    return result;
   }
   sequence() {
     this.at++;
@@ -190,10 +219,16 @@ class Flow {
       }
       if (this.at >= this.text.length)
         refuse("unclosed sequence");
-      items.push(this.node(true));
+      const item = this.node(true);
       this.space();
-      if (this.text[this.at] === ":")
-        refuse("pairs in a flow sequence are not read");
+      if (this.text[this.at] === ":") {
+        this.at++;
+        this.space();
+        const value = /[,\]]/.test(this.text[this.at] ?? "") ? { type: "scalar", text: "", plain: true } : this.node(true);
+        items.push(mapping([[item, value]]));
+        this.space();
+      } else
+        items.push(item);
       if (this.text[this.at] === ",")
         this.at++;
       else if (this.text[this.at] !== "]")
@@ -340,6 +375,7 @@ class Block {
   lines;
   raw;
   at = 0;
+  anchors = new Map;
   constructor(lines, raw) {
     this.lines = lines;
     this.raw = raw;
@@ -355,16 +391,14 @@ class Block {
     if (splitKey(line.text))
       return this.mapping(line.indent);
     this.at++;
-    if (/^[|>]/.test(line.text))
-      return this.blockScalar(line.text, parent);
-    return this.inline(line.text, parent);
+    return this.value(line.text, parent, false);
   }
   mapping(indent) {
     const entries = [];
     for (let line = this.peek();line && line.indent === indent && !isItem(line.text); line = this.peek()) {
       const split = splitKey(line.text) ?? refuse("expected a key");
       this.at++;
-      entries.push([split.key, this.value(split.rest, indent)]);
+      entries.push([split.key, this.value(split.rest, indent, true)]);
     }
     const next = this.peek();
     if (next && next.indent > indent)
@@ -389,23 +423,21 @@ class Block {
       refuse("bad indentation");
     return { type: "sequence", items };
   }
-  value(rest, indent) {
-    let text = rest.replace(/^[ \t]+/, "");
-    if (text.startsWith("!")) {
-      const tag = /^\S*/.exec(text)[0];
-      text = text.slice(tag.length).replace(/^[ \t]+/, "");
-    }
-    if (/^[&*]/.test(text))
-      refuse("anchors and aliases are not read");
-    if (isBlank(text)) {
+  value(rest, indent, key) {
+    const text = rest.replace(/^[ \t]+/, "");
+    const { anchor, tag, rest: after } = nodeProperties(text);
+    let node;
+    if (isBlank(after)) {
       const next = this.peek();
-      if (next && (next.indent > indent || next.indent === indent && isItem(next.text)))
-        return this.node(next, indent);
-      return { type: "scalar", text: "", plain: true };
-    }
-    if (/^[|>]/.test(text))
-      return this.blockScalar(text, indent);
-    return this.inline(text, indent);
+      node = next && (next.indent > indent || key && next.indent === indent && isItem(next.text)) ? this.node(next, indent) : { type: "scalar", text: "", plain: true };
+    } else if (/^[|>]/.test(after))
+      node = this.blockScalar(after, indent);
+    else
+      return this.inline(text, indent);
+    const result = tagged(tag, node);
+    if (anchor !== null)
+      this.anchors.set(anchor, result);
+    return result;
   }
   inline(text, parent) {
     const parts = [text];
@@ -417,7 +449,7 @@ class Block {
       this.at++;
     }
     const flow = new Flow(parts.join(`
-`).replace(/\n+$/, ""));
+`).replace(/\n+$/, ""), this.anchors);
     const node = flow.node(false);
     flow.space();
     if (flow.at < flow.text.length)
@@ -563,9 +595,12 @@ function numberText(n) {
 function jsonNumber(n) {
   if (!Number.isFinite(n))
     return "null";
-  if (Number.isInteger(n) && Math.abs(n) < 10000000000000000)
-    return `${n}.0`;
-  return String(n).replace("e+", "e");
+  if (n === 0)
+    return Object.is(n, -0) ? "-0.0" : "0.0";
+  const [mantissa, exponent] = Math.abs(n).toExponential().split("e");
+  const digits = mantissa.replace(".", ""), point = Number(exponent) + 1;
+  const text = digits.length <= point && point <= 16 ? `${digits}${"0".repeat(point - digits.length)}.0` : point > 0 && point <= 16 ? `${digits.slice(0, point)}.${digits.slice(point)}` : point > -5 && point <= 0 ? `0.${"0".repeat(-point)}${digits}` : `${digits.length === 1 ? digits : `${digits[0]}.${digits.slice(1)}`}e${point > 0 ? "+" : ""}${point - 1}`;
+  return (n < 0 ? "-" : "") + text;
 }
 function json(value) {
   switch (value.type) {
