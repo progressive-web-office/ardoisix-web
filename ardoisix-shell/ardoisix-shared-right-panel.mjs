@@ -3,7 +3,8 @@
 import {mountNoteBacklinks} from './ardoisix-note-backlinks.js'
 import {mountCalendar} from './ardoisix-calendar.js'
 import {mountVaultPanels} from './ardoisix-vault-panels.js'
-import {summaryFromGraph} from './ardoisix-vault-panels-model.mjs'
+import {cachedLoad,summaryFromGraph} from './ardoisix-vault-panels-model.mjs'
+import {notesProperties,propertySummary,propertyValues} from './ardoisix-vault-properties-model.mjs'
 import {loadManyUITags} from './ardoisix-manyui-tags.mjs'
 import {createManyUIBacklinks} from './ardoisix-manyui-backlinks.mjs'
 import {createManyUIPanel} from './ardoisix-manyui-panel.mjs'
@@ -42,6 +43,17 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
     if (!valid() || signal.aborted) return null
     return found.map(item=>({path:item.from,contexts:[item.context]}))
   } : undefined
+  // WEB-019: the properties of the notes, read once from their saved Markdown until a note
+  // changes, for the docked properties panel.
+  let propertiesRead
+  const properties=cachedLoad(async()=>{
+    propertiesRead?.abort()
+    const read=propertiesRead=new AbortController()
+    const snapshot=await snapshotFor(read.signal)
+    const notes=snapshot && !read.signal.aborted ? snapshot.notes() : null
+    return notes && valid() && !read.signal.aborted ? notesProperties(notes) : null
+  })
+  const forgetProperties=()=>{propertiesRead?.abort();properties.invalidate()}
   const scope=createPanelScope({graph,backlinks:scopedBacklinks,current,open:path=>shell.open(path),isCurrent:valid,clear:()=>{
     body.replaceChildren();panels?.outgoing.querySelectorAll('.ardoisix-vault-status, .ardoisix-vault-body').forEach(node=>node.replaceChildren())
   }})
@@ -83,7 +95,13 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   if (calendar) {const section=document.createElement('section');section.setAttribute('aria-label','Calendrier');section.append(calendar.element);root.append(section)}
   root.append(incoming)
   if(typeof graph==='function') {
-    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:async()=>summaryFromGraph(await scope.graph())},values:async()=>null,open:path=>scope.open(path),current,manyui:{enabled:()=>manyuiTags?.()===true,load:()=>loadManyUITags()}})
+    const summary=async()=>{
+      const found=summaryFromGraph(await scope.graph())
+      if (!found) return null
+      const notes=await properties.get()
+      return valid() ? {...found,properties:notes ? propertySummary(notes) : null} : null
+    }
+    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:summary},values:async name=>valid() ? propertyValues(await properties.get(),name) : [],open:path=>scope.open(path),current,manyui:{enabled:()=>manyuiTags?.()===true,load:()=>loadManyUITags()}})
     const title=document.createElement('h2')
     title.textContent='Liens sortants'
     panels.outgoing.prepend(title)
@@ -100,8 +118,9 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
       ['backlinks','Liens entrants',incoming],
       panels && ['outgoing','Liens sortants',panels.outgoing],
       panels && ['tags','Mots-clés',panels.tags],
+      panels && ['properties','Toutes les propriétés',panels.properties],
     ].filter(Boolean),
-    refresh(){if(!alive)return;scope.invalidate();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
-    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();manyuiIncoming.close();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
+    refresh(){if(!alive)return;scope.invalidate();forgetProperties();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
+    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();forgetProperties();manyuiIncoming.close();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
   }
 }
