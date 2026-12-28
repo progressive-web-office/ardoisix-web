@@ -8,3 +8,10 @@
 .ardoisix-shared-right-panel .ardoisix-vault-list {list-style:none;margin:0;padding:0}
 .ardoisix-shared-right-panel .ardoisix-vault-note,.ardoisix-shared-right-panel .ardoisix-vault-more {width:100%;text-align:start;border:0;background:transparent;color:inherit;padding:.3rem;cursor:pointer}
 .ardoisix-shared-right-panel .ardoisix-vault-status {font-size:.85em;opacity:.8}
+/* The rows of the tags and properties panels: a name, its type and its count (WEB-019). */
+.ardoisix-shared-right-panel .ardoisix-vault-bar {display:flex;gap:.3rem}
+.ardoisix-shared-right-panel .ardoisix-vault-search {flex:1;min-width:0}
+.ardoisix-shared-right-panel .ardoisix-vault-item {display:flex;align-items:baseline;gap:.45rem;width:100%;text-align:start;border:0;background:transparent;color:inherit;padding:.3rem;cursor:pointer}
+.ardoisix-shared-right-panel .ardoisix-vault-name {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ardoisix-shared-right-panel :is(.ardoisix-vault-kind,.ardoisix-vault-count,.ardoisix-vault-folder) {font-size:.85em;opacity:.8;font-variant-numeric:tabular-nums}
+.ardoisix-shared-right-panel .ardoisix-vault-below {margin-inline-start:1.5rem}

@@ -41,6 +41,9 @@ export async function notebookSnapshot(host, catalog, {signal} = {}) {
       }
       return {nodes,edges,skipped:0}
     },
+    // The saved Markdown of every note, for the properties panel (WEB-019); null when some
+    // could not be read.
+    notes: () => files.length === allowed.size ? files.map(([path, source]) => ({path, source})) : null,
     resolve: (name, from) => vault.resolve(name, from),
     backlinks: path => vault.backlinks(path),
     async mentions(path) {
