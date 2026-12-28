@@ -4,13 +4,14 @@
   "The properties summary of a vault (WEB-019): its input is the notes of a vault, its expected output what the summary gives.",
   "Each fixture gives the notes as `notes` (path and Markdown source of each) or as `generate`: `count` notes whose `path` and `source` have `{index}` replaced by the index of the note from 0, written with 5 digits (00000).",
   "`unreadable` lists the paths of notes the host lists but cannot read.",
-  "`expected` is what the desktop gives (vault_summary and property_values of vault_summary.rs): `notes` the Markdown notes read, `skipped` the files left out above the limit of 20,000 (MAX_BASE_NOTES of base_view.rs), `properties` each property with its type and the number of notes having it, in order, and `values` the values of each of those properties, in order, with their number of notes and their first notes by path.",
+  "`expected` is what the desktop gives (vault_summary and property_values of vault_summary.rs): `notes` the Markdown notes read, `skipped` the files left out above the limit of 20,000 (MAX_BASE_NOTES of base_view.rs), which counts the files the host lists (notes, bases, canvases and the file types of enabled extensions, not pictures or other unlisted files) and leaves out the last ones by lower-cased path; a note listed but unreadable is left out and not counted in `skipped`, `properties` each property with its type and the number of notes having it, in order, and `values` the values of each of those properties, in order, with their number of notes and their first notes by path.",
   "`browser`, when present, is what the browser notebook gives instead, with `why`; its `expected` is either the same shape or \"unavailable\".",
-  "`confirmed`: \"desktop-run\" means the expected values were produced by running the desktop code named in `provenance` on these inputs. `unconfirmed`, when present, says what that run did not cover: check those first."
+  "`confirmed`: \"desktop-run\" means the expected values were produced by running the desktop code named in `provenance` on these inputs."
  ],
  "provenance": {
   "desktop": "ardoisix main dcdc2f8: src/vault_summary.rs and src/base_view.rs, on ardoisix-bases d23360d (same crates/ardoisix-bases as 7cf830a, which crates/base-view pins)",
-  "run": "A harness outside the desktop repository fed each fixture to an in-memory Notebook<MemoryRecords> by import_note, then called vault_summary, then property_values for each property; Rust 1.98.1."
+  "run": "A harness outside the desktop repository fed each fixture to an in-memory Notebook<MemoryRecords> by import_note, then called vault_summary, then property_values for each property; Rust 1.98.1.",
+  "confirmation": "ardoisix main 787f3d9 runs this file in tests/vault_properties_fixtures.rs against vault_summary and property_values, on an encrypted notebook and on a folder on disk: all fixtures match. note-limit-20001 is confirmed on a folder (both hosts sort by lower-cased path); unreadable-note on an encrypted record that does not load, a read refused by the storage and a .md that is not valid UTF-8."
  },
  "fixtures": [
   {
@@ -5644,7 +5645,6 @@
     }
    },
    "confirmed": "desktop-run",
-   "unconfirmed": "Run with the in-memory notebook host only. Which files a desktop host leaves out depends on the order it lists them in, and the files of a folder vault that are not notes count toward the limit.",
    "browser": {
     "expected": {
      "notes": 20001,
@@ -5809,7 +5809,6 @@
     }
    },
    "confirmed": "desktop-run",
-   "unconfirmed": "Run with the in-memory notebook host wrapped to refuse the read of b.md; no desktop host was run with a note it lists and cannot read.",
    "browser": {
     "expected": "unavailable",
     "why": "The browser says that properties are unavailable when a note cannot be read; the desktop leaves the note out."
