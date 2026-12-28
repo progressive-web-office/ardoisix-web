@@ -5,12 +5,16 @@ import {encryptedModel} from './kdbx-notes.js'
 import {createPortableDatabase, openPortableDatabase, PORTABLE_LIMIT, PortableError} from './portable.js'
 import {clearBackup,readClearBackup,vaultName} from './vault-backup.js'
 import {fold} from './fold.mjs'
+import {afterChange,mergeSettings,readSettings,storedSettings} from './vault-settings.ts'
 
 import {read,catalogue,openDatabase,legacyVaultId} from './vault-database.js'
 
-function clearModel(records,assets,sourceState) {
-  return {
-    records,assets,
+// The keys of a clear vault record; `settings` holds its vault settings (WEB-020).
+const CLEAR_KEYS=['records','assets','generation','sourceState','settings']
+
+function clearModel(records,assets,sourceState,settings=readSettings(undefined)) {
+  const model={
+    records,assets,settings,
     create(path,source='') {
       const noteId=crypto.randomUUID()
       records.push({noteId,path,source,revision:crypto.randomUUID()})
@@ -18,9 +22,16 @@ function clearModel(records,assets,sourceState) {
     },
     rename(note,path,revision) {Object.assign(note,{path,revision})},
     update(note,source,revision) { Object.assign(note,{source,revision}) },
-    encode() {return assets ? {records,assets,...(sourceState && {sourceState})} : {records}}
+    encode() {
+      const kept=storedSettings(model.settings)
+      return {...(assets ? {records,assets,...(sourceState && {sourceState})} : {records}),...(kept && {settings:kept})}
+    }
   }
+  return model
 }
+
+// The notes edited last follow every edit, in the same write as the edit (WEB-020).
+function remember(model,change) {model.settings=afterChange(model.settings,change)}
 
 export async function connect() {
   const db=await openDatabase()
@@ -161,7 +172,7 @@ export async function connect() {
           sourceTools=await import('./source-folder.js')
           treeApi=await sourceTools.sourceTree()
         }
-        return clearModel(row.records,row.assets,row.sourceState)
+        return clearModel(row.records,row.assets,row.sourceState,readSettings(row.settings))
       }
       const db=await openVault(row.bytes,password)
       if (!descriptor.credentialId) {
@@ -222,6 +233,7 @@ export async function connect() {
           if (other.startsWith(target+'/') || target.startsWith(other+'/')) return {kind:'invalid'}
         }
         const noteId=model.create(path,source)
+        remember(model,{kind:'created',path})
         return {kind:'created',noteId,path,revision:model.records.at(-1).revision}
       })
     }
@@ -271,7 +283,9 @@ export async function connect() {
             if (key.startsWith(target+'/') || target.startsWith(key+'/')) return {kind:'invalid'}
           }
           const revision=crypto.randomUUID()
+          const from=note.path
           model.rename(note,path,revision)
+          remember(model,{kind:'renamed',from,to:path})
           return {kind:'renamed',noteId,path,revision}
         })
       },
@@ -283,6 +297,7 @@ export async function connect() {
           if (!drawing || !/\.(svg|inkml)$/i.test(drawing.path)) return {kind:'refused'}
           if (drawing.revision!==baseRevision) return {kind:'conflict'}
           model.records.splice(index,1)
+          remember(model,{kind:'deleted',path:drawing.path})
           return {kind:'deleted'}
         },valid)
       },createDrawingFile(path,source,origin) {
@@ -297,7 +312,18 @@ export async function connect() {
           if (note.revision!==baseRevision) return {kind:'conflict'}
           const revision=crypto.randomUUID()
           model.update(note,source,revision)
+          remember(model,{kind:'saved',path:note.path})
           return {kind:'saved',revision}
+        })
+      },
+      // The vault settings (WEB-020), kept with the notes: encrypted with an encrypted vault.
+      settings:()=>({...snapshot.settings,recentNotes:[...snapshot.settings.recentNotes]}),
+      saveSettings(patch) {
+        return change(model=>{
+          const next=mergeSettings(model.settings,patch)
+          if (!next) return {kind:'invalid'}
+          model.settings=next
+          return {kind:'saved'}
         })
       }
     }
@@ -318,7 +344,7 @@ export async function connect() {
       if (!descriptor || !row) throw new Error('Vault missing')
       const sealed=descriptor.kind==='encrypted'
       if (sealed && (!(row.bytes instanceof Uint8Array || row.bytes instanceof ArrayBuffer) || !row.bytes.byteLength || Object.keys(row).some(k=>k!=='bytes' && k!=='generation'))) throw new Error('Unsupported encrypted record')
-      if (!sealed && (!Array.isArray(row.records) || Object.keys(row).some(k=>!['records','assets','generation','sourceState'].includes(k))))
+      if (!sealed && (!Array.isArray(row.records) || Object.keys(row).some(k=>!CLEAR_KEYS.includes(k))))
         throw new Error('Unsupported vault contents')
       const filename=descriptor.name.replace(/[\\/:*?"<>|]/g,'_')+(sealed?'.kdbx':'.ardoisix.json')
       const blob=sealed ? new Blob([row.bytes],{type:'application/octet-stream'}) : row.assets ? (await import('./source-folder.js')).folderBackup(descriptor.name,row.records,row.assets) : clearBackup(descriptor.name,row.records)
@@ -338,7 +364,7 @@ export async function connect() {
         if (rootId(existing)!==rootId(incoming)) throw new PortableError('unsupported-profile')
         data={bytes}
       } else {
-        if (!Array.isArray(current.records) || Object.keys(current).some(k=>!['records','assets','generation','sourceState'].includes(k)))
+        if (!Array.isArray(current.records) || Object.keys(current).some(k=>!CLEAR_KEYS.includes(k)))
           throw new Error('Unsupported vault contents')
         const {records,assets}=await readClearBackup(blob)
         const previous=new Map(current.records.map(note=>[note.path,note]))
@@ -349,7 +375,8 @@ export async function connect() {
             if (prior.source===note.source) note.revision=prior.revision
           }
         }
-        data=assets ? {records,assets} : {records}
+        // The vault settings stay: notes no longer in the vault are no longer offered.
+        data={...(assets ? {records,assets} : {records}),...(current.settings && {settings:current.settings})}
       }
       const generation=crypto.randomUUID()
       return await commit(id,expected,data,undefined,generation) ? generation : null
@@ -390,6 +417,7 @@ export async function connect() {
       return {changes,async apply() {
         const generation=crypto.randomUUID()
         data.sourceState={origin,generation}
+        if (current.settings) data.settings=current.settings
         return commit(id,current.generation,data,undefined,generation)
       }}
     },

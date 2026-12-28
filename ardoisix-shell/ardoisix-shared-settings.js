@@ -185,7 +185,8 @@ export function createSettingsWindow({context, read, write, run, inline = {}, vi
     const scope = rows.some(row => row.scope === 'modules') ? 'vault'
       : rows.find(row => row.scope === 'device' || row.scope === 'vault')?.scope
     if (scope === 'device') return 'Propre à cet appareil'
-    if (scope === 'vault' && context.scopeLabel) return context.scopeLabel
+    // A host may say, section by section, where it keeps the settings of the vault.
+    if (scope === 'vault' && context.scopeLabel) return typeof context.scopeLabel === 'function' ? context.scopeLabel(rows) : context.scopeLabel
     if (scope === 'vault') return context.kind === 'folder'
       ? 'Mémorisé pour ce dossier sur cet appareil'
       : 'Enregistré chiffré dans le coffre'

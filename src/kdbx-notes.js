@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {saveVault,protectedText} from './kdbx.ts'
+import {kdbxSettings,storeKdbxSettings} from './vault-settings.ts'
 
 // Edit entries on the loaded KDBX document so unrelated metadata stays with it.
 export function entrySource(entry) {
@@ -13,8 +14,10 @@ export function encryptedModel(db) {
     noteId:entry.uuid.id, path:entry.fields.get('Title'), source:entrySource(entry) ?? '',
     revision:entry.fields.get('Revision')
   }))
-  return {
+  // The vault settings (WEB-020) stay in the encrypted custom data of the file.
+  const model={
     records,
+    settings:kdbxSettings(db.meta.customData),
     create(path,source='') {
       const entry=db.createEntry(group)
       const revision=crypto.randomUUID()
@@ -38,6 +41,10 @@ export function encryptedModel(db) {
       entry.times.update()
       Object.assign(note,{source,revision})
     },
-    async encode() {return {bytes:await saveVault(db)}}
+    async encode() {
+      storeKdbxSettings(db.meta.customData,model.settings)
+      return {bytes:await saveVault(db)}
+    }
   }
+  return model
 }

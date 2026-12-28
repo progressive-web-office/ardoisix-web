@@ -21,7 +21,7 @@ const source = 'https://github.com/progressive-web-office/ardoisix-web'
 const pwo = 'https://github.com/progressive-web-office/progressive-web-office.github.io'
 
 
-export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,openPalette,editor=()=>null}) {
+export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,openPalette,editor=()=>null,recent}) {
   const apple = /Mac|iPad|iPhone/.test(navigator.platform)
   const shortcutText = key => shortcutLabel(key === 'N' ? 'Alt+N' : key,apple)
   const click = selector => document.querySelector(selector)?.click()
@@ -76,17 +76,26 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     void openPalette(document.body,commands.filter(command=>command.id!=='commandPalette' && (command.id!=='saveNote' || !document.getElementById('save').disabled)),{label:'Palette de commandes',placeholder:'Rechercher une commande…'})
   }
   const run=id=>commands.find(command=>command.id===id)?.run()
-  const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote','manyuiTags',...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate','templatesFolder','newNoteTemplate'] : [])])
+  // The recent notes (WEB-020): their number and list are vault settings the host keeps;
+  // showing them on the start page is a preference of the session.
+  const keepsRecent=recent?.kept===true
+  const commonPrefs=new Set(['formatBar','formatBarItems','ribbon','ribbonLayout','ribbonHidden','backlinksInNote','manyuiTags',...(keepsRecent ? ['startRecent'] : []),...(supports('md') ? ['dailyFolder','dailyFormat','dailyHeading','dailyTemplate','templatesFolder','newNoteTemplate'] : [])])
   // The browser turns no core module off: the settings of a module always show.
-  const read=row=>row.type==='module' ? true : row.id==='attachmentOpen' ? shell.host.getAttachmentMode?.() ?? 'tab' : commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
-  const visible = new Set(['attachmentOpen','bundledTitleFilter','version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...commands.filter(c=>c.key).map(c=>c.id)])
+  const read=row=>row.type==='module' ? true : row.id==='attachmentOpen' ? shell.host.getAttachmentMode?.() ?? 'tab' : row.id==='recentCount' ? recent.count() : commonPrefs.has(row.id) ? preferences[row.id] ?? DEVICE_DEFAULTS[row.id] ?? VAULT_DEFAULTS[row.id] : shell.settings()[row.id]
+  const visible = new Set(['attachmentOpen','bundledTitleFilter','version','buildCommit','buildInterface','assembledAt','vaultName','vaultKind',...editable,...commonPrefs,...(keepsRecent ? ['recentCount','clearRecent'] : []),...commands.filter(c=>c.key).map(c=>c.id)])
+  const showRecent=()=>document.body.classList.toggle('ardoisix-start-recent-off',keepsRecent && read({id:'startRecent'})===false)
+  // The settings the vault keeps say where; the others last for the session.
+  const keptLabel=vault.protection==='encrypted' ? 'Enregistré chiffré dans le coffre' : 'Enregistré dans le coffre'
+  const scopeLabel=rows=>rows.some(row=>row.id==='recentCount') ? keptLabel : 'Pour cette session du carnet'
   const settings = createSettingsWindow({
-    apple,shortcutText,context:{attachmentModes:shell.host.attachmentModes,bundledTitleFilter:typeof vault.openTitleFilter === 'function',name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel:'Pour cette session du carnet'},
+    apple,shortcutText,context:{attachmentModes:shell.host.attachmentModes,bundledTitleFilter:typeof vault.openTitleFilter === 'function',name:vault.name,version:meta.moduleVersion,build,provenance,runtimeLabel,storageLabel,scopeLabel},
     inline:{openTitleFilter() {
       const dialog=document.getElementById('ardoisix-settings')
       dialog.addEventListener('close',()=>vault.openTitleFilter(),{once:true})
       settings.close()
-    }},
+    },
+    // Run inside the window, which stays open; only the list is forgotten, not the notes.
+    clearRecent:async()=>await recent.clear() ? 'La liste des notes récentes est vide.' : 'Réglage non enregistré.'},
     includeRow:row=>visible.has(row.id),read,ribbonItems:()=>ribbon.items(),
     listFolders:async()=>{
       const folders=new Set()
@@ -98,6 +107,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     },
     write:async(row,value)=>{
       if (row.id==='attachmentOpen') return shell.host.setAttachmentMode?.(value) === true
+      if (row.id==='recentCount') return keepsRecent && recent.setCount(value)
       if (commonPrefs.has(row.id)) {
         preferences[row.id]=value
         if (row.id === 'formatBar' || row.id === 'formatBarItems') {
@@ -106,6 +116,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
           ribbon.setVisible(read({id:'ribbon'}));ribbon.render()
           document.body.classList.toggle('ardoisix-ribbon-hidden',!read({id:'ribbon'}))
         } else if (row.id==='backlinksInNote') panel.refresh()
+        else if (row.id==='startRecent') showRecent()
         else document.dispatchEvent(new CustomEvent('ardoisix:settings'))
         return true
       }
@@ -123,8 +134,14 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
   })
   const start = mountStartPage({
     workspace:document.querySelector('.note-workspace'),apple,shortcutText,current:shell.current,openNote:shell.open,
-    recent:()=>[],click,openCommands:palette,hasCalendar:supports('md'),supports:id=>['newNote','find','searchContent','palette'].includes(id) || commands.some(command=>command.id===id),run,
+    recent:()=>vault.recentNotes?.() ?? [],click,openCommands:palette,
+    hideRecent() {
+      preferences.startRecent=false
+      showRecent()
+      say('Notes modifiées récemment masquées : Paramètres › Interface › Page d’accueil les réaffiche.')
+    },hasCalendar:supports('md'),supports:id=>['newNote','find','searchContent','palette'].includes(id) || commands.some(command=>command.id===id),run,
   })
+  showRecent()
   const available=new Set(['goto','search','newNote','palette','left','right','settings',...(supports('md') ? ['today','events','template'] : [])])
   const ribbon=mountRibbon({notebook:document.getElementById('notebook'),kind:vault.protection,apple,dock,
     arrangement:()=>({layout:read({id:'ribbonLayout'}),hidden:read({id:'ribbonHidden'})}),
@@ -168,5 +185,6 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
   return {settings,about,start,handleShortcut,openCommands:palette,dispose(){
     noteMenu?.dispose()
     lifetime.abort();ribbon.dispose();button.remove();start.dispose();settings.dispose();about.dispose();theme.remove()
+    document.body.classList.remove('ardoisix-start-recent-off')
   }}
 }

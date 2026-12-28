@@ -30,7 +30,11 @@ Required asynchronous host methods:
   the resulting note must subsequently be readable by its ID.
 
 Optional methods include `createAt(path)`, `listFolders()`, `listIndexable()`,
-`statNote`, `createFolder` and note mutation methods. Unsupported operations
+`statNote`, `createFolder` and note mutation methods. A host that keeps vault
+settings offers `vaultSettings()`, which returns `{recentCount,recentNotes}`
+synchronously, and `setVaultSettings(patch)`, which returns `{kind:'saved'}` or a
+refusal. The host records the notes edited last itself, on every successful edit;
+the shell offers them on the start page and in the tab chooser (WEB-020). Unsupported operations
 must remain unavailable or return explicit refusals. An optional `capabilities`
 object supplies the same optional hooks used by the desktop shell, such as
 `readOnly`, `openLink` or `editorMounted`; it must not grant access beyond the
