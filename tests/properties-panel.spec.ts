@@ -79,6 +79,24 @@ test('WEB-019 a property unfolds to its values and a value to its notes, which o
     .toBe('Réunions/Mardi.md')
 })
 
+test('WEB-019 a panel opened just after a save keeps its expanded values', async ({page}) => {
+  await page.clock.install({time: new Date('2026-12-01T10:00:00Z')})
+  await mount(page)
+  await page.clock.pauseAt(new Date('2026-12-01T10:01:00Z'))
+  await page.evaluate(() => {
+    (globalThis as unknown as {ardoisixVault: {panelChanged(): void}}).ardoisixVault.panelChanged()
+  })
+  const panel = await showProperties(page)
+  // The next visibility poll reads the changed vault before the delayed refresh.
+  await page.clock.runFor(700)
+  await panel.getByRole('button', {name: /^type/}).click()
+  await panel.getByRole('button', {name: /^cours/}).click()
+  const note = panel.getByRole('button', {name: /^Cours/})
+  await expect(note).toBeVisible()
+  await page.clock.runFor(1000)
+  await expect(note).toBeVisible()
+})
+
 test('WEB-019 the panel reads the properties again once a note is saved', async ({page}) => {
   await mount(page)
   const panel = await showProperties(page)
