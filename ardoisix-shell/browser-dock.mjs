@@ -8,8 +8,9 @@ export function mountBrowserDock(panel) {
   const notebook = document.getElementById('notebook')
   const sources = [['library','Bibliothèque',notebook.querySelector('.library')], ...panel.dockPanels]
   for (const [, , node] of panel.dockPanels) node.classList.add('ardoisix-shared-right-panel')
-  // A panel may first sit behind another one, as a tab of its group: the properties behind the tags (WEB-019).
-  const TABS = {properties:'tags'}
+  // A panel may first sit behind another one, as a tab of its group: the outline behind the
+  // incoming links, as on the desktop (WEB-022), and the properties behind the tags (WEB-019).
+  const TABS = {outline:'backlinks',properties:'tags'}
   const group = (id,ids) => ({panels:[id,...ids.filter(other=>TABS[other]===id)],active:id,size:id==='calendar' ? 220 : 100})
   const side = (width,ids) => ({open:true,width,columns:[{size:100,groups:ids.filter(id=>!ids.includes(TABS[id])).map(id=>group(id,ids))}]})
   const layout = {left:side(270,['library']),right:side(290,panel.dockPanels.map(([id])=>id))}
