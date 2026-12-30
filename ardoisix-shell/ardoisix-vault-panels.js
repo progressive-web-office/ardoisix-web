@@ -313,6 +313,7 @@ export function mountVaultPanels({summary, graph, values, open, current, manyui 
   // --- Following the vault and the open note -------------------------------------------
   const views = [[out.root, drawOutgoing], [tags.root, drawTags], [props.root, drawProperties]]
   const stale = new Set(views.map(([root]) => root))
+  const pending = new Set()
   const visible = root => root.isConnected && root.offsetParent !== null
   let watch = 0
   let manyuiOn = Boolean(manyui?.enabled())
@@ -324,6 +325,9 @@ export function mountVaultPanels({summary, graph, values, open, current, manyui 
       if (!visible(root)) continue
       if (stale.has(root) || (root === out.root && current() !== outgoingFor)) {
         stale.delete(root)
+        // This draw already reads the changed vault. Redrawing it when the
+        // debounce expires would collapse rows the user has just expanded.
+        pending.delete(root)
         void draw()
       }
     }
@@ -331,7 +335,12 @@ export function mountVaultPanels({summary, graph, values, open, current, manyui 
   let changed = 0
   const onChange = () => {
     clearTimeout(changed)
-    changed = setTimeout(() => { for (const [root] of views) stale.add(root); poll() }, 800)
+    for (const [root] of views) pending.add(root)
+    changed = setTimeout(() => {
+      for (const root of pending) stale.add(root)
+      pending.clear()
+      poll()
+    }, 800)
   }
   document.addEventListener('ardoisix:notes-changed', onChange)
   return {
