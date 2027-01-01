@@ -14,7 +14,7 @@ dependencies = [
 [[package]]
 name = "ardoisix-bases"
 version = "0.0.1"
-source = "git+https://github.com/progressive-web-office/ardoisix-core?rev=7cf830af2af4e870a86eb06e99dfc144a3bb86ce#7cf830af2af4e870a86eb06e99dfc144a3bb86ce"
+source = "git+https://github.com/progressive-web-office/ardoisix-core?rev=4c273653c209be0b67409b31e13c623f56106477#4c273653c209be0b67409b31e13c623f56106477"
 dependencies = [
  "regex",
  "serde",

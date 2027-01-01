@@ -14,7 +14,7 @@ The runtime dependencies are kdbxweb 2.1.1 and hash-wasm 4.12.0. Their notices a
 
 ## Base views in version 0.3
 
-The browser uses the AGPL-3.0-or-later [Ardoisix base engine](https://github.com/progressive-web-office/ardoisix-core/tree/7cf830af2af4e870a86eb06e99dfc144a3bb86ce/crates/ardoisix-bases) by Sébastien Celles. The adapter in crates/base-view pins its package and all Rust dependencies. Its input, result projection and worker lifecycle are specific to the browser. The browser build uses Rust 1.98.1 for `wasm32-unknown-unknown`. Rust dependency and standard-library notices accompany the binary in LICENSES/ardoisix-bases-wasm.txt.
+The browser uses the AGPL-3.0-or-later [Ardoisix base engine](https://github.com/progressive-web-office/ardoisix-core/tree/4c273653c209be0b67409b31e13c623f56106477/crates/ardoisix-bases) by Sébastien Celles. The adapter in crates/base-view pins its package and all Rust dependencies. Its input, result projection and worker lifecycle are specific to the browser. The browser build uses Rust 1.98.1 for `wasm32-unknown-unknown`. Rust dependency and standard-library notices accompany the binary in LICENSES/ardoisix-bases-wasm.txt.
 
 From the repository root on x86-64 Linux, run these commands with rustup installed.
 
@@ -24,7 +24,7 @@ git diff --exit-code -- src/base-view.wasm
 sha256sum src/base-view.wasm
 ```
 
-The crate pins the compiler and target in `rust-toolchain.toml`. The script uses the locked dependencies and maps source paths inside the module to stable prefixes. CI also rebuilds with a separate Cargo home and an empty target directory. The SHA-256 of `src/base-view.wasm` is `feff1360f7d2e42c90c6d167353a9f49aff33ed5f01440be3865892acea1761d`.
+The crate pins the compiler and target in `rust-toolchain.toml`. The script uses the locked dependencies and maps source paths inside the module to stable prefixes. CI also rebuilds with a separate Cargo home and an empty target directory. The SHA-256 of `src/base-view.wasm` is `b1200dba73b94837ffc4be7fa25e4afcf7f76efa530820bae2dae724852b9abd`.
 
 The experimental ManyUI panels (WEB-013, WEB-015, WEB-016) use the AGPL-3.0-or-later panel builder in crates/panel-view by Sébastien Celles, on [ManyUI-rs](https://github.com/ManyUI-rs/manyui-rs/tree/ebb59d91b0ab3d66ae9f3dfce0bd0bab42a13c24) (MIT) `manyui-core` and `manyui-json` at ebb59d9. The crate pins all its Rust dependencies in its Cargo.lock. The compiled module was built with Rust 1.98.1 targeting wasm32-unknown-unknown. Rebuild with `crates/panel-view/build.sh` using this toolchain and the target installed. The SHA-256 of ardoisix-shell/panel-view.wasm is `00271e15507d7d38f6b61af96fa0589ca0cd76dcc74e8aad631cb9c8435206cc`. Rust dependency notices accompany the binary in LICENSES/panel-view-wasm.txt.
 
