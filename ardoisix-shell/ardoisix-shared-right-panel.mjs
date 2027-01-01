@@ -9,6 +9,7 @@ import {loadManyUITags} from './ardoisix-manyui-tags.mjs'
 import {createManyUIBacklinks} from './ardoisix-manyui-backlinks.mjs'
 import {createManyUIPanel} from './ardoisix-manyui-panel.mjs'
 import {createPanelScope} from './ardoisix-panel-scope.mjs'
+import {activePaneIn,createOutline,watchWorkspace} from './ardoisix-outline.mjs'
 import {notebookSnapshot} from './discovery.js'
 
 /** Only a writable notes host can create daily notes. Keep every panel scoped to this notebook. */
@@ -94,6 +95,8 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
   const calendar=mountCalendar({shell:safeShell,say,settings:dailySettings,allowCreate:()=>valid() && shell.host.documentKinds?.includes('md')===true,save:saveDaily,navigationOnly:!shell.host.documentKinds?.includes('md')})
   if (calendar) {const section=document.createElement('section');section.setAttribute('aria-label','Calendrier');section.append(calendar.element);root.append(section)}
   root.append(incoming)
+  // WEB-022: the outline of the note shown in the active pane of this notebook.
+  const outline=createOutline({activePane:()=>valid() ? activePaneIn(container) : null,watch:watchWorkspace(container.querySelector('.note-workspace') ?? container)})
   if(typeof graph==='function') {
     const summary=async()=>{
       const found=summaryFromGraph(await scope.graph())
@@ -116,11 +119,12 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
     dockPanels: [
       calendar && ['calendar','Calendrier',calendar.element.parentElement],
       ['backlinks','Liens entrants',incoming],
+      ['outline','Plan de la note',outline.element],
       panels && ['outgoing','Liens sortants',panels.outgoing],
       panels && ['tags','Mots-clés',panels.tags],
       panels && ['properties','Toutes les propriétés',panels.properties],
     ].filter(Boolean),
     refresh(){if(!alive)return;scope.invalidate();forgetProperties();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
-    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();forgetProperties();manyuiIncoming.close();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
+    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();outline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();forgetProperties();manyuiIncoming.close();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
   }
 }
