@@ -193,7 +193,7 @@ The panel sits behind **Mots-clés**, in the same group of the right side, and *
 
 - **WEB-021 (Should, spec SHOULD-012). Planned, not started.** When the browser notebook summarises the properties of a vault, it shall compute the summary with the shared Rust core of ardoisix-core compiled to WebAssembly, the same implementation as the desktop application, and the TypeScript model `ardoisix-vault-properties-model.mts` shall be removed.
 
-WEB-021 waits on a precondition: the build of `crates/base-view` must first become reproducible. Today `crates/base-view/build.sh` with Rust 1.98.1 does not give the committed `src/base-view.wasm` byte for byte. Until then the shared corpus keeps the TypeScript model and the Rust summary in step.
+The `base-view` CI job rebuilds `src/base-view.wasm` with Rust 1.98.1 in two Cargo environments and compares both builds byte for byte with the committed module. See [PROVENANCE.md](PROVENANCE.md) for the build instructions. The browser still uses the TypeScript properties model and checks it against the shared corpus until WEB-021 moves the summary into the Rust core.
 
 ### Recent notes
 
