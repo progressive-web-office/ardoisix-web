@@ -60,6 +60,27 @@ jobs:
       - name: Verify the module is the committed one
         run: git diff --exit-code ardoisix-shell/panel-view.wasm
 
+  # WEB-005 / WEB-021: verify the exact engine shipped to the browser.
+  base-view:
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: 1.98.1
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown
+      - run: crates/base-view/build.sh
+      - name: Compare the rebuilt module with the committed bytes
+        run: |
+          git diff --exit-code -- src/base-view.wasm
+          grep -Fq "$(sha256sum src/base-view.wasm | cut -d' ' -f1)" PROVENANCE.md
+      - name: Rebuild with a different Cargo home and an empty target directory
+        env:
+          CARGO_HOME: ${{ runner.temp }}/cargo-base
+          CARGO_TARGET_DIR: ${{ runner.temp }}/base-target
+        run: |
+          crates/base-view/build.sh
+          git diff --exit-code -- src/base-view.wasm
+
   pwo-embed:
     runs-on: ubuntu-latest
     steps:
