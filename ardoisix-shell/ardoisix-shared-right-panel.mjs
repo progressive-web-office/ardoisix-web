@@ -4,7 +4,7 @@ import {mountNoteBacklinks} from './ardoisix-note-backlinks.js'
 import {mountCalendar} from './ardoisix-calendar.js'
 import {mountVaultPanels} from './ardoisix-vault-panels.js'
 import {cachedLoad,summaryFromGraph} from './ardoisix-vault-panels-model.mjs'
-import {notesProperties,propertySummary,propertyValues} from './ardoisix-vault-properties-model.mjs'
+import {indexProperties} from './browser-properties.mjs'
 import {loadManyUITags} from './ardoisix-manyui-tags.mjs'
 import {createManyUIBacklinks} from './ardoisix-manyui-backlinks.mjs'
 import {createManyUIPanel} from './ardoisix-manyui-panel.mjs'
@@ -13,7 +13,7 @@ import {activePaneIn,createOutline,watchWorkspace} from './ardoisix-outline.mjs'
 import {notebookSnapshot} from './discovery.js'
 
 /** Only a writable notes host can create daily notes. Keep every panel scoped to this notebook. */
-export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySettings,saveDaily,backlinksInNote=()=>true,manyuiTags=()=>false,say=()=>{}}) {
+export function mountSharedRightPanel({container,shell,graph,loadPropertyEngine,isCurrent,dailySettings,saveDaily,backlinksInNote=()=>true,manyuiTags=()=>false,say=()=>{}}) {
   if (!(container instanceof HTMLElement) || !shell?.host || typeof shell.notes !== 'function' || typeof shell.current !== 'function' || typeof shell.open !== 'function' || typeof isCurrent !== 'function') throw new TypeError('Invalid right-panel host')
   // The original shell owns this node and can still complete an old read. Detach it;
   // this panel performs its own generation-guarded read instead of moving that node.
@@ -52,7 +52,7 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
     const read=propertiesRead=new AbortController()
     const snapshot=await snapshotFor(read.signal)
     const notes=snapshot && !read.signal.aborted ? snapshot.notes() : null
-    return notes && valid() && !read.signal.aborted ? notesProperties(notes) : null
+    return notes && valid() && !read.signal.aborted ? indexProperties(notes,read.signal,loadPropertyEngine) : null
   })
   const forgetProperties=()=>{propertiesRead?.abort();properties.invalidate()}
   const scope=createPanelScope({graph,backlinks:scopedBacklinks,current,open:path=>shell.open(path),isCurrent:valid,clear:()=>{
@@ -102,9 +102,9 @@ export function mountSharedRightPanel({container,shell,graph,isCurrent,dailySett
       const found=summaryFromGraph(await scope.graph())
       if (!found) return null
       const notes=await properties.get()
-      return valid() ? {...found,properties:notes ? propertySummary(notes) : null} : null
+      return valid() ? {...found,properties:notes?.properties ?? null} : null
     }
-    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:summary},values:async name=>valid() ? propertyValues(await properties.get(),name) : [],open:path=>scope.open(path),current,manyui:{enabled:()=>manyuiTags?.()===true,load:()=>loadManyUITags()}})
+    panels=mountVaultPanels({graph:{get:()=>scope.graph()},summary:{get:summary},values:async name=>{const index=valid() && await properties.get();return valid() && index ? index.values(name) : []},open:path=>scope.open(path),current,manyui:{enabled:()=>manyuiTags?.()===true,load:()=>loadManyUITags()}})
     const title=document.createElement('h2')
     title.textContent='Liens sortants'
     panels.outgoing.prepend(title)
