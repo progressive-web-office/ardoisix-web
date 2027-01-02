@@ -127,3 +127,27 @@ test('the radial layout gives fixed places: rings around the open note', () => {
   const all = createLayout(buildGraph(DATA, view), view)
   expect(new Set([...all.positions().values()].map(p => `${p.x},${p.y}`)).size).toBe(5)
 })
+
+test('WEB-023 SHOULD-151 the same notes and links give the same layout, whatever order the vault lists them in', () => {
+  const names = ['A.md', 'B.md', 'C.md', 'Dossier/E.md', 'F.md', 'G.md']
+  const links = [['A.md', 'B.md'], ['B.md', 'C.md'], ['A.md', 'Dossier/E.md'], ['F.md', 'A.md'], ['G.md', 'F.md']]
+  const vault = (order: string[]) => ({nodes: order.map(path => ({path, kind: 'note'})), edges: links.map(([a, b]) => [order.indexOf(a!), order.indexOf(b!)])})
+  const places = (order: string[], run: boolean) => {
+    const view = graphView({})
+    const layout = createLayout(buildGraph(vault(order), view), view)
+    if (run) layout.settle()
+    return layout.positions()
+  }
+  const reversed = [...names].reverse()
+  // The starting places depend on the paths only.
+  const start = places(names, false), startReversed = places(reversed, false)
+  for (const path of names) expect(startReversed.get(path)).toEqual(start.get(path)!)
+  // At rest, the same run gives the same places, and another order the same up to rounding.
+  const rest = places(names, true)
+  expect(places(names, true)).toEqual(rest)
+  const restReversed = places(reversed, true)
+  for (const path of names) {
+    expect(restReversed.get(path)!.x).toBeCloseTo(rest.get(path)!.x, 6)
+    expect(restReversed.get(path)!.y).toBeCloseTo(rest.get(path)!.y, 6)
+  }
+})
