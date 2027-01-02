@@ -64,6 +64,9 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
       {id:'calendarEvents',label:'Calendrier des événements',run:()=>panel.openEvents()}] : []),
     ...(supports('base') ? [{id:'newBase',label:'Nouvelle base',run:()=>createSpecial('newBase')}] : []),
     ...(supports('canvas') ? [{id:'newCanvas',label:'Nouveau canevas',run:()=>createSpecial('newCanvas')}] : []),
+    // The graphs of the notes (WEB-023): the whole vault in a window, the open note's in its panel.
+    ...(panel.openGraph ? [{id:'graphGlobal',label:'Ouvrir le graphe des notes',run:()=>panel.openGraph()},
+      {id:'graphLocal',label:'Afficher le graphe local de la note',run:()=>dock.showPanel('graph')}] : []),
     {id:'goToFile',label:'Aller au fichier',key:'o',run:()=>click('#find')},
     {id:'findNote',label:'Rechercher une note',key:'k',run:()=>click('#find')},
     {id:'search',label:'Chercher dans le contenu',run:()=>click('#body-find')},
@@ -142,7 +145,7 @@ export function mountBrowserWorkbench({shell,vault,dock,panel,preferences,build,
     },hasCalendar:supports('md'),supports:id=>['newNote','find','searchContent','palette'].includes(id) || commands.some(command=>command.id===id),run,
   })
   showRecent()
-  const available=new Set(['goto','search','newNote','palette','left','right','settings',...(supports('md') ? ['today','events','template'] : [])])
+  const available=new Set(['goto','search','newNote','palette','left','right','settings',...(supports('md') ? ['today','events','template'] : []),...(panel.openGraph ? ['graph'] : [])])
   const ribbon=mountRibbon({notebook:document.getElementById('notebook'),kind:vault.protection,apple,dock,
     arrangement:()=>({layout:read({id:'ribbonLayout'}),hidden:read({id:'ribbonHidden'})}),
     supports:id=>available.has(id),openCommands:palette,openSettings:()=>settings.open(),run,click})

@@ -9,8 +9,9 @@ export function mountBrowserDock(panel) {
   const sources = [['library','Bibliothèque',notebook.querySelector('.library')], ...panel.dockPanels]
   for (const [, , node] of panel.dockPanels) node.classList.add('ardoisix-shared-right-panel')
   // A panel may first sit behind another one, as a tab of its group: the outline behind the
-  // incoming links, as on the desktop (WEB-022), and the properties behind the tags (WEB-019).
-  const TABS = {outline:'backlinks',properties:'tags'}
+  // incoming links, as on the desktop (WEB-022), the graphs behind them too, where the desktop
+  // puts its later panels (WEB-023), and the properties behind the tags (WEB-019).
+  const TABS = {outline:'backlinks',graph:'backlinks','graph-global':'backlinks',properties:'tags'}
   const group = (id,ids) => ({panels:[id,...ids.filter(other=>TABS[other]===id)],active:id,size:id==='calendar' ? 220 : 100})
   const side = (width,ids) => ({open:true,width,columns:[{size:100,groups:ids.filter(id=>!ids.includes(TABS[id])).map(id=>group(id,ids))}]})
   const layout = {left:side(270,['library']),right:side(290,panel.dockPanels.map(([id])=>id))}
@@ -59,5 +60,6 @@ export function mountBrowserDock(panel) {
       if (open) dock.setOpen(side,true)
       notebook.querySelector('#mobile-areas [data-area="'+(open ? areaFor(side) : 'editor')+'"]').click()
     },
+    showPanel,
     dispose(){chooser.remove();dock.dispose()}}
 }

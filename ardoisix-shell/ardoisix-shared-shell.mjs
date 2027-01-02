@@ -90,7 +90,7 @@ export async function mountSharedNotebook({host,name,capabilities={}} = {}) {
       const snapshot = await notebookSnapshot(host,catalog,{signal})
       return snapshot.graph()
     } : undefined
-    panel = mountSharedRightPanel({loadPropertyEngine:capabilities.loadPropertyEngine,container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph,backlinksInNote:()=>preferences.backlinksInNote!==false,manyuiTags:()=>preferences.manyuiTags===true,dailySettings:()=>dailySettings(preferences),saveDaily:value=>Object.assign(preferences,dailyPatch(value)),say:text=>{document.querySelector('#status').textContent=text}})
+    panel = mountSharedRightPanel({loadPropertyEngine:capabilities.loadPropertyEngine,container:document.getElementById('notebook'),shell:globalThis.ardoisixShell,isCurrent,graph,backlinksInNote:()=>preferences.backlinksInNote!==false,manyuiTags:()=>preferences.manyuiTags===true,graphSettings:scope=>preferences.graph?.[scope],saveGraph:(scope,view)=>{preferences.graph={...preferences.graph,[scope]:view}},dailySettings:()=>dailySettings(preferences),saveDaily:value=>Object.assign(preferences,dailyPatch(value)),say:text=>{document.querySelector('#status').textContent=text}})
     dock = mountBrowserDock(panel)
     workbench = mountBrowserWorkbench({shell:globalThis.ardoisixShell,vault,dock,panel,preferences,build:fs.BUILD,openPalette:fs.openPalette,editor:media.editor,recent})
     return {

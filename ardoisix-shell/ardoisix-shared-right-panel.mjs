@@ -10,10 +10,11 @@ import {createManyUIBacklinks} from './ardoisix-manyui-backlinks.mjs'
 import {createManyUIPanel} from './ardoisix-manyui-panel.mjs'
 import {createPanelScope} from './ardoisix-panel-scope.mjs'
 import {activePaneIn,createOutline,watchWorkspace} from './ardoisix-outline.mjs'
+import {mountGraphView,openGlobalGraph} from './ardoisix-graph-view.mjs'
 import {notebookSnapshot} from './discovery.js'
 
 /** Only a writable notes host can create daily notes. Keep every panel scoped to this notebook. */
-export function mountSharedRightPanel({container,shell,graph,loadPropertyEngine,isCurrent,dailySettings,saveDaily,backlinksInNote=()=>true,manyuiTags=()=>false,say=()=>{}}) {
+export function mountSharedRightPanel({container,shell,graph,loadPropertyEngine,isCurrent,dailySettings,saveDaily,backlinksInNote=()=>true,manyuiTags=()=>false,graphSettings=()=>({}),saveGraph=()=>{},say=()=>{}}) {
   if (!(container instanceof HTMLElement) || !shell?.host || typeof shell.notes !== 'function' || typeof shell.current !== 'function' || typeof shell.open !== 'function' || typeof isCurrent !== 'function') throw new TypeError('Invalid right-panel host')
   // The original shell owns this node and can still complete an old read. Detach it;
   // this panel performs its own generation-guarded read instead of moving that node.
@@ -110,7 +111,19 @@ export function mountSharedRightPanel({container,shell,graph,loadPropertyEngine,
     panels.outgoing.prepend(title)
     root.append(panels.outgoing)
   }
-  container.append(root);panels?.start()
+  // WEB-023: the graphs of the notes, from the same graph of the vault, read once until a
+  // note changes: the local graph of the open note and the whole vault, docked, and the
+  // whole vault in a window. The browser's graph holds no files of the vault.
+  let graphs=null
+  if(typeof graph==='function') {
+    const graphData=cachedLoad(()=>scope.graph())
+    const options=name=>({load:()=>graphData.get(),open:path=>void scope.open(path),attachments:false,
+      settings:()=>graphSettings(name) ?? {},save:view=>{if(valid())saveGraph(name,view)}})
+    const local=mountGraphView({...options('local'),local:true,current})
+    const whole=mountGraphView(options('global'))
+    graphs={local,vault:whole,data:graphData,open:()=>valid() ? openGlobalGraph(options('global')) : null}
+  }
+  container.append(root);panels?.start();graphs?.local.start();graphs?.vault.start()
   const poll=()=>{const path=current(),on=manyuiOn();if(path!==lastPath || on!==lastManyUI){lastManyUI=on;void drawIncoming(path)}}
   const timer=setInterval(poll,300);poll();inline.start()
   return {
@@ -123,8 +136,11 @@ export function mountSharedRightPanel({container,shell,graph,loadPropertyEngine,
       panels && ['outgoing','Liens sortants',panels.outgoing],
       panels && ['tags','Mots-clés',panels.tags],
       panels && ['properties','Toutes les propriétés',panels.properties],
+      graphs && ['graph','Graphe local',graphs.local.element],
+      graphs && ['graph-global','Graphe des notes',graphs.vault.element],
     ].filter(Boolean),
-    refresh(){if(!alive)return;scope.invalidate();forgetProperties();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
-    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();outline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();forgetProperties();manyuiIncoming.close();panels?.stop();calendar?.destroy();root.replaceChildren();root.remove()},
+    openGraph:graphs ? ()=>graphs.open() : undefined,
+    refresh(){if(!alive)return;scope.invalidate();forgetProperties();graphs?.data.invalidate();lastPath=undefined;calendar?.render();poll();document.dispatchEvent(new CustomEvent('ardoisix:notes-changed'))},
+    dispose(){if(!alive)return;alive=false;request++;clearInterval(timer);inline.dispose();outline.dispose();mentionsRead?.abort();incomingRead=null;scope.revoke();forgetProperties();manyuiIncoming.close();panels?.stop();graphs?.local.stop();graphs?.vault.stop();document.querySelector('dialog.ardoisix-graph-dialog')?.close();calendar?.destroy();root.replaceChildren();root.remove()},
   }
 }
