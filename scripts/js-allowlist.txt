@@ -20,7 +20,6 @@ ardoisix-shell/ardoisix-note-backlinks.js
 ardoisix-shell/ardoisix-note-menu.js
 ardoisix-shell/ardoisix-note-picker.js
 ardoisix-shell/ardoisix-notes-provider.mjs
-ardoisix-shell/ardoisix-outline-icons.mjs
 ardoisix-shell/ardoisix-panel-scope.mjs
 ardoisix-shell/ardoisix-phone.js
 ardoisix-shell/ardoisix-recorded-replay.mjs
